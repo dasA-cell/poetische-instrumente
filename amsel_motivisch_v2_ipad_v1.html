@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<meta charset="UTF-8">
+<title>Amsel-Simulator (motivisch v2)</title>
+<style>
+  body {
+    background: #0d1117;
+    color: #c9d1d9;
+    font-family: sans-serif;
+    text-align: center;
+    padding-top: 80px;
+  }
+  button {
+    font-size: 20px;
+    padding: 15px 30px;
+    background: #1f6feb;
+    border: none;
+    color: white;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  button:hover { background: #388bfd; }
+  .hint { opacity: 0.75; margin-top: 14px; }
+
+  /* iPad Edition v1.0: Home button */
+  .homeBtn{
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(10,12,18,0.65);
+    backdrop-filter: blur(10px);
+    color: inherit;
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 1;
+    user-select: none;
+  }
+  .homeBtn:active{ transform: scale(0.98); }
+  @media (pointer:coarse){
+    .homeBtn{ padding: 12px 16px; border-radius: 16px; font-size: 17px; }
+  }
+
+</style>
+</head>
+<body>
+<a class="homeBtn" href="index_ipad_v1.html">◀︎ Instrumente</a>
+
+
+<h1>🖤 Amsel-Simulator (motivisch v2)</h1>
+<button id="toggle">Start</button>
+<p class="hint">(Doppelklick irgendwo startet ebenfalls)</p>
+
+<div id="ipadControls" style="max-width:720px;margin:26px auto 0;padding:14px 16px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:rgba(255,255,255,0.03);text-align:left">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <div style="font-weight:600">iPad-Controls</div>
+    <div id="audioStatus" style="font-size:13px;opacity:.8">Audio: aus</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+      Master
+      <input id="uiMaster" type="range" min="0" max="1" step="0.01" value="0.70"/>
+    </label>
+
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+      Reverb (Wet)
+      <input id="uiReverb" type="range" min="0" max="1" step="0.01" value="0.25"/>
+    </label>
+
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+      Delay Time
+      <input id="uiDelayTime" type="range" min="0.06" max="0.65" step="0.01" value="0.22"/>
+    </label>
+
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+      Delay Feedback
+      <input id="uiDelayFb" type="range" min="0" max="0.85" step="0.01" value="0.25"/>
+    </label>
+  </div>
+</div>
+
+
+<script>
+let audioCtx;
+let masterGain;
+let reverb;
+let delay;
+let feedback;
+let isRunning = false;
+
+
+// --- iPad UI bindings (v1.0) ---
+function bindIpadUI(){
+  const st = document.getElementById("audioStatus");
+  const m  = document.getElementById("uiMaster");
+  const rv = document.getElementById("uiReverb");
+  const dt = document.getElementById("uiDelayTime");
+  const fb = document.getElementById("uiDelayFb");
+
+  if(!m || !rv || !dt || !fb) return;
+
+  const safe = (fn)=>{ try{ fn(); }catch(e){} };
+
+  const apply = ()=>{
+    safe(()=>{ if(masterGain) masterGain.gain.value = parseFloat(m.value); });
+    // reverb is a gain node in this code (reverbGain) or via wet mix depending on implementation
+    safe(()=>{
+      // common pattern in our versions: reverb is a GainNode named "reverb"
+      if(reverb && reverb.gain) reverb.gain.value = parseFloat(rv.value);
+      // fallback: if there is a "reverbWet" variable (not guaranteed), ignore silently
+    });
+    safe(()=>{
+      if(delay && delay.delayTime) delay.delayTime.value = parseFloat(dt.value);
+    });
+    safe(()=>{
+      if(feedback && feedback.gain) feedback.gain.value = parseFloat(fb.value);
+    });
+    if(st) st.textContent = "Audio: " + (isRunning ? "an" : "aus");
+  };
+
+  ["input","change"].forEach(ev=>{
+    m.addEventListener(ev, apply);
+    rv.addEventListener(ev, apply);
+    dt.addEventListener(ev, apply);
+    fb.addEventListener(ev, apply);
+  });
+
+  // initial
+  setTimeout(apply, 50);
+}
+
+
+// Scheduling
+let loopTimeout = null;
+
+// ---- Motivspeicher ----
+const motifMemory = [];          // speichert Motive (als Intervalle + Dauern)
+const MOTIF_MEMORY_MAX = 18;
+
+// ---- Parameter (behutsam gewählt) ----
+const BASE_FREQ_MIN = 1200;
+const BASE_FREQ_MAX = 2700;
+
+// Mikrotonalität (±Cent)
+const MICRO_CENTS_RANGE = 30;
+
+// Subtiler Glide am Notenanfang (Sekunden)
+const GLIDE_TIME = 0.03;
+
+// Motivlängen / Pausen (ms) – an realer Amsel orientiert
+const MOTIF_NOTE_COUNT_MIN = 3;
+const MOTIF_NOTE_COUNT_MAX = 6;
+
+const PAUSE_BETWEEN_MOTIFS_MIN = 300;
+const PAUSE_BETWEEN_MOTIFS_MAX = 800;
+const PAUSE_BETWEEN_MOTIFS_LONG_MIN = 900;
+const PAUSE_BETWEEN_MOTIFS_LONG_MAX = 1500;
+
+// Notendauern (Sekunden) – innerhalb Motive
+const NOTE_DUR_MIN = 0.12;
+const NOTE_DUR_MAX = 0.45;
+
+// ---- Effekte (wie in deiner stabilen Version) ----
+
+function createReverb(ctx) {
+  const convolver = ctx.createConvolver();
+  const length = ctx.sampleRate * 2; // 2s
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+
+  for (let c = 0; c < 2; c++) {
+    const channel = impulse.getChannelData(c);
+    for (let i = 0; i < length; i++) {
+      channel[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2);
+    }
+  }
+  convolver.buffer = impulse;
+  return convolver;
+}
+
+function createWindDrone(ctx) {
+  const bufferSize = 2 * ctx.sampleRate;
+  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const output = noiseBuffer.getChannelData(0);
+
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = (Math.random() * 2 - 1) * 0.2;
+  }
+
+  const whiteNoise = ctx.createBufferSource();
+  whiteNoise.buffer = noiseBuffer;
+  whiteNoise.loop = true;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 400;
+
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.05;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 150;
+
+  lfo.connect(lfoGain).connect(filter.frequency);
+
+  const gain = ctx.createGain();
+  gain.gain.value = 0.15;
+
+  whiteNoise.connect(filter).connect(gain).connect(masterGain);
+
+  whiteNoise.start();
+  lfo.start();
+}
+
+// ---- Ton-/Intervall-Helfer ----
+
+function rand(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function randInt(min, max) {
+  return Math.floor(rand(min, max + 1));
+}
+
+// Gewichtet wählen (kleine Terzen, große Terzen, Quarten, kleine Sexten, kleine Sekunden)
+function weightedChoice(items) {
+  // items: [{v, w}, ...]
+  const total = items.reduce((s, it) => s + it.w, 0);
+  let r = Math.random() * total;
+  for (const it of items) {
+    r -= it.w;
+    if (r <= 0) return it.v;
+  }
+  return items[items.length - 1].v;
+}
+
+// typische Amsel-Sprünge (in Halbtönen, +/-)
+function randomAmselInterval() {
+  const sign = Math.random() < 0.5 ? -1 : 1;
+  const abs = weightedChoice([
+    { v: 3, w: 22 }, // kleine Terz
+    { v: 4, w: 20 }, // große Terz
+    { v: 5, w: 16 }, // Quarte
+    { v: 8, w: 10 }, // kleine Sexte
+    { v: 2, w: 8  }, // große Sekunde (Durchgang)
+    { v: 1, w: 6  }, // kleine Sekunde (Durchgang)
+    { v: 0, w: 6  }, // Wiederholung
+  ]);
+  return sign * abs;
+}
+
+function semitonesToRatio(semitones) {
+  return Math.pow(2, semitones / 12);
+}
+
+function centsToRatio(cents) {
+  return Math.pow(2, cents / 1200);
+}
+
+function clampFreq(f) {
+  // wir halten es im poetischen Bereich, ohne zu „pfeifen“:
+  const min = 900;
+  const max = 4200;
+  return Math.min(max, Math.max(min, f));
+}
+
+function randomBaseFrequency() {
+  // wie vorher: 1200..2700 plus Drift
+  const base = BASE_FREQ_MIN + Math.random() * (BASE_FREQ_MAX - BASE_FREQ_MIN);
+  const drift = (Math.random() - 0.5) * 200;
+  return base + drift;
+}
+
+// ---- Motiv-Logik ----
+
+function generateNewMotif() {
+  const n = randInt(MOTIF_NOTE_COUNT_MIN, MOTIF_NOTE_COUNT_MAX);
+
+  // Intervallfolge (vom ersten Ton aus gedacht)
+  const intervals = [];
+  for (let i = 0; i < n; i++) {
+    if (i === 0) {
+      intervals.push(0); // Startton
+    } else {
+      intervals.push(randomAmselInterval());
+    }
+  }
+
+  // Dauern: oft kurz-kurz-länger (Amsel-Charakter)
+  const durs = [];
+  for (let i = 0; i < n; i++) {
+    let d = rand(NOTE_DUR_MIN, NOTE_DUR_MAX);
+    if (i < 2) d *= rand(0.75, 0.95);        // eher kurz
+    if (i === n - 1) d *= rand(1.05, 1.35);  // Abschluss etwas länger
+    durs.push(Math.min(0.65, Math.max(0.09, d)));
+  }
+
+  return { intervals, durs };
+}
+
+function rememberMotif(m) {
+  motifMemory.unshift(structuredClone(m));
+  if (motifMemory.length > MOTIF_MEMORY_MAX) motifMemory.pop();
+}
+
+function pickMotifCandidate() {
+  // Motivisches „Lernen“: oft ein bestehendes Motiv wiederholen/variieren
+  // je nach Speicherfüllung
+  if (motifMemory.length === 0) return null;
+
+  // leichter Bias auf die jüngsten Motive
+  const idx = Math.floor(Math.pow(Math.random(), 1.6) * motifMemory.length);
+  return motifMemory[idx];
+}
+
+function varyMotif(motif) {
+  // Variationen: Transposition, kleine Intervallmutation, Note entfernen/duplizieren, rhythmisch strecken
+  const m = structuredClone(motif);
+
+  // 1) Transposition (in Halbtönen)
+  const transpose = weightedChoice([
+    { v: 0, w: 35 },
+    { v: 2, w: 12 },
+    { v: -2, w: 12 },
+    { v: 3, w: 10 },
+    { v: -3, w: 10 },
+    { v: 5, w: 6 },
+    { v: -5, w: 6 },
+    { v: 4, w: 5 },
+    { v: -4, w: 5 },
+  ]);
+
+  // Transposition wirkt wie: Startton verschiebt sich, Intervalle bleiben
+  // (wir setzen das später über die Base-Frequency um)
+  m.transpose = transpose;
+
+  // 2) Intervallmutation (sehr subtil)
+  if (Math.random() < 0.55 && m.intervals.length > 2) {
+    const i = randInt(1, m.intervals.length - 1);
+    const mut = weightedChoice([
+      { v: 0, w: 55 },
+      { v: 1, w: 15 },
+      { v: -1, w: 15 },
+      { v: 2, w: 8 },
+      { v: -2, w: 7 },
+    ]);
+    m.intervals[i] = m.intervals[i] + mut;
+  }
+
+  // 3) Note entfernen oder duplizieren (selten)
+  if (Math.random() < 0.18 && m.intervals.length > MOTIF_NOTE_COUNT_MIN) {
+    const i = randInt(1, m.intervals.length - 1);
+    m.intervals.splice(i, 1);
+    m.durs.splice(i, 1);
+  } else if (Math.random() < 0.14 && m.intervals.length < MOTIF_NOTE_COUNT_MAX) {
+    const i = randInt(1, m.intervals.length - 1);
+    m.intervals.splice(i, 0, m.intervals[i]);
+    m.durs.splice(i, 0, m.durs[i] * rand(0.85, 1.1));
+  }
+
+  // 4) Rhythmische Streckung/Stauchung
+  const stretch = rand(0.92, 1.10);
+  m.durs = m.durs.map(d => Math.min(0.70, Math.max(0.08, d * stretch)));
+
+  return m;
+}
+
+function chooseNextMotif() {
+  // Entscheidung: Neues Motiv vs. Wiederaufnahme/Variation
+  const haveMemory = motifMemory.length > 0;
+
+  // Tendenz: eher wiederholen/variieren als ständig neu erfinden
+  const pReuse = haveMemory ? 0.68 : 0.0;
+
+  if (haveMemory && Math.random() < pReuse) {
+    const base = pickMotifCandidate();
+    const v = varyMotif(base);
+    return v;
+  } else {
+    const m = generateNewMotif();
+    rememberMotif(m);
+    return m;
+  }
+}
+
+// ---- Klang: Note spielen (wie bisher, aber mikrotonal + Glide) ----
+
+function playNoteAtTime(freq, startTime, dur) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "sine";
+
+  // Mikrotonalität (±30 Cent)
+  const cents = (Math.random() - 0.5) * (MICRO_CENTS_RANGE * 2);
+  const targetFreq = clampFreq(freq * centsToRatio(cents));
+
+  // Subtiler Glide: Start leicht daneben, dann in GLIDE_TIME auf Ziel
+  const startCents = cents + (Math.random() - 0.5) * 16; // kleines „Ansuchen“
+  const startFreq = clampFreq(freq * centsToRatio(startCents));
+
+  osc.frequency.setValueAtTime(startFreq, startTime);
+  osc.frequency.linearRampToValueAtTime(targetFreq, startTime + GLIDE_TIME);
+
+  // Envelope (dein Charakter)
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(0.4, startTime + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+
+  osc.connect(gain);
+  gain.connect(delay);
+  gain.connect(reverb);
+
+  osc.start(startTime);
+  osc.stop(startTime + dur + 0.08);
+
+  osc.onended = () => {
+    osc.disconnect();
+    gain.disconnect();
+  };
+}
+
+// ---- Motiv abspielen (monophon, sequentiell) ----
+
+function playMotif(motif) {
+  if (!isRunning) return;
+
+  const base = randomBaseFrequency();
+  const transpose = motif.transpose ?? 0;
+  const baseTransposed = clampFreq(base * semitonesToRatio(transpose));
+
+  // Wir interpretieren intervals als Schrittfolge (relative Schritte),
+  // aber mit "Anker"-Charakter:
+  let currentFreq = baseTransposed;
+
+  const now = audioCtx.currentTime + 0.02;
+  let t = now;
+
+  for (let i = 0; i < motif.intervals.length; i++) {
+    const step = motif.intervals[i];
+
+    if (i === 0) {
+      // Startton bleibt currentFreq
+    } else {
+      // kleiner melodischer Sprung
+      currentFreq = clampFreq(currentFreq * semitonesToRatio(step));
+    }
+
+    const dur = motif.durs[i] ?? rand(NOTE_DUR_MIN, NOTE_DUR_MAX);
+
+    playNoteAtTime(currentFreq, t, dur);
+
+    // kleine interne Trennluft zwischen Noten (nicht immer)
+    const gap = (Math.random() < 0.55) ? rand(0.02, 0.08) : rand(0.00, 0.04);
+    t += dur + gap;
+  }
+
+  // Pause zwischen Motiven (manchmal etwas länger, „lauschen“)
+  const longPause = Math.random() < 0.18;
+  const pauseMs = longPause
+    ? rand(PAUSE_BETWEEN_MOTIFS_LONG_MIN, PAUSE_BETWEEN_MOTIFS_LONG_MAX)
+    : rand(PAUSE_BETWEEN_MOTIFS_MIN, PAUSE_BETWEEN_MOTIFS_MAX);
+
+  // Nächstes Motiv planen, nachdem dieses Motiv (t-now) vorbei ist + Pause
+  const motifDurMs = Math.max(0, (t - now)) * 1000;
+  const waitMs = motifDurMs + pauseMs;
+
+  loopTimeout = setTimeout(() => {
+    if (!isRunning) return;
+
+    // „Lernen“: Variationen werden gelegentlich wieder gespeichert,
+    // aber nicht alles, damit es nicht zu gleichförmig wird.
+    const next = chooseNextMotif();
+    if (Math.random() < 0.28 && next && next.intervals && next.durs && !next.transpose) {
+      rememberMotif(next);
+    }
+
+    playMotif(next);
+  }, waitMs);
+}
+
+// ---- Start/Stop ----
+
+function start() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.7;
+    masterGain.connect(audioCtx.destination);
+
+    // Reverb global
+    reverb = createReverb(audioCtx);
+    reverb.connect(masterGain);
+
+    // Delay global
+    delay = audioCtx.createDelay();
+    feedback = audioCtx.createGain();
+    delay.delayTime.value = 0.25;
+    feedback.gain.value = 0.35;
+
+    delay.connect(feedback);
+    feedback.connect(delay);
+    delay.connect(reverb);
+
+    createWindDrone(audioCtx);
+  }
+
+  isRunning = true;
+  bindIpadUI();
+
+  // Start mit einem frischen Motiv, das gleich „wie echt“ wirkt
+  const first = generateNewMotif();
+  rememberMotif(first);
+  playMotif(first);
+}
+
+function stop() {
+  isRunning = false;
+  clearTimeout(loopTimeout);
+  loopTimeout = null;
+}
+
+// ---- UI ----
+
+const toggleBtn = document.getElementById("toggle");
+
+toggleBtn.addEventListener("click", () => {
+  if (!isRunning) {
+    start();
+    toggleBtn.textContent = "Stop";
+  } else {
+    stop();
+    toggleBtn.textContent = "Start";
+  }
+});
+
+document.body.addEventListener("dblclick", () => {
+  if (!isRunning) {
+    start();
+    toggleBtn.textContent = "Stop";
+  }
+});
+</script>
+
+</body>
+</html>

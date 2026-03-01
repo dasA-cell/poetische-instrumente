@@ -1,0 +1,9 @@
+{
+  "name": "Poetische Instrumente",
+  "short_name": "Instrumente",
+  "start_url": "./index_ipad_v1.html",
+  "display": "standalone",
+  "background_color": "#0f1220",
+  "theme_color": "#0f1220",
+  "icons": []
+}

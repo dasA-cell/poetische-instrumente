@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Akkord-Generator (5x4)</title>
+  <style>
+    :root{
+      --bg:#0e0f12;
+      --panel:#151821;
+      --panel2:#0f1118;
+      --ink:#e9ecf1;
+      --muted:#aab2c3;
+      --accent:#7aa2ff;
+      --box:#1d2230;
+      --box2:#22293a;
+      --stroke:#2c3550;
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: radial-gradient(1200px 700px at 30% 20%, #1a2140 0%, rgba(26,33,64,0) 60%),
+                  radial-gradient(1000px 600px at 70% 70%, #1b2a22 0%, rgba(27,42,34,0) 55%),
+                  var(--bg);
+      color:var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      padding:28px;
+    }
+
+    .device{
+      width:min(680px, 96vw);
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:28px;
+      box-shadow: var(--shadow);
+      padding:22px 18px 18px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      padding:0 4px 12px;
+    }
+    .title{
+      font-size:18px;
+      letter-spacing:.2px;
+      margin:0;
+      line-height:1.2;
+    }
+    .subtitle{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12.5px;
+      line-height:1.35;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    button{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, #222a3d 0%, #1a2130 100%);
+      color:var(--ink);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:13px;
+      letter-spacing:.15px;
+      box-shadow: 0 8px 18px rgba(0,0,0,.25);
+      transition: transform .06s ease, border-color .12s ease, filter .12s ease;
+      user-select:none;
+    }
+    button:hover{ border-color: rgba(122,162,255,.35); filter:brightness(1.06) }
+    button:active{ transform: translateY(1px) }
+    .btn-accent{
+      border-color: rgba(122,162,255,.45);
+      background: linear-gradient(180deg, rgba(122,162,255,.25) 0%, rgba(122,162,255,.12) 100%);
+    }
+    .tiny{
+      padding:9px 10px;
+      border-radius:999px;
+      width:42px;
+      display:inline-flex;
+      justify-content:center;
+      align-items:center;
+      gap:6px;
+    }
+
+    .rows{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:6px 4px 2px;
+    }
+
+    .row{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px;
+      border-radius:22px;
+      border:1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.03);
+    }
+
+    /* Der Kern deiner Anordnung: links 1 Feld, dann Leerstelle, dann 3 Felder enger beieinander */
+    .chord-grid{
+      display:flex;
+      align-items:center;
+      flex: 1;
+      gap:12px;
+      min-width:0;
+    }
+    .bass{
+      width:104px;
+      flex: 0 0 104px;
+      margin-right:22px; /* "Leerstelle" */
+    }
+    .triad{
+      display:flex;
+      align-items:center;
+      gap:8px; /* enger */
+      flex-wrap:nowrap;
+      min-width:0;
+    }
+    .note{
+      height:48px;
+      border-radius:16px;
+      background: linear-gradient(180deg, var(--box) 0%, var(--box2) 100%);
+      border:1px solid rgba(255,255,255,.07);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:800;
+      letter-spacing:.4px;
+      cursor:pointer;
+      position:relative;
+      user-select:none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .bass.note{ width:104px; }
+    .triad .note{ width:86px; }
+
+    .note:hover{
+      border-color: rgba(122,162,255,.35);
+    }
+    .note:active{
+      transform: translateY(1px);
+    }
+
+    .badge{
+      position:absolute;
+      top:-7px;
+      left:10px;
+      padding:3px 7px;
+      border-radius:999px;
+      background: rgba(122,162,255,.16);
+      border:1px solid rgba(122,162,255,.24);
+      color: rgba(255,255,255,.92);
+      font-size:10px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+
+    .hint{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px 6px 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.35;
+    }
+    code{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: rgba(255,255,255,.06);
+      padding:2px 6px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,.08);
+      color:#e8ecff;
+    }
+
+    .status{
+      margin-left:auto;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      color:var(--muted);
+      font-size:12px;
+      white-space:nowrap;
+    }
+    .dot{
+      width:9px;height:9px;border-radius:999px;
+      background: rgba(255,255,255,.18);
+      border:1px solid rgba(255,255,255,.22);
+    }
+    .dot.on{
+      background: rgba(122,162,255,.9);
+      border-color: rgba(122,162,255,.8);
+      box-shadow: 0 0 0 6px rgba(122,162,255,.12);
+    }
+  
+  /* iPad Edition v1.0: Home button */
+  .homeBtn{
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(10,12,18,0.65);
+    backdrop-filter: blur(10px);
+    color: inherit;
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 1;
+    user-select: none;
+  }
+  .homeBtn:active{ transform: scale(0.98); }
+  @media (pointer:coarse){
+    .homeBtn{ padding: 12px 16px; border-radius: 16px; font-size: 17px; }
+  }
+
+</style>
+</head>
+<body>
+<a class="homeBtn" href="index_ipad_v1.html">◀︎ Instrumente</a>
+
+  <div class="device" role="application" aria-label="Akkord-Generator">
+    <div class="header">
+      <div>
+        <h1 class="title">Akkord-Generator</h1>
+        <p class="subtitle">
+          5 zufällige 4-Ton-Akkorde (Bass links, drei Töne rechts). Klick auf ein Feld: Ton ändern.
+          <br/>Sine-Klang, mit leichtem Delay + Reverb.
+        </p>
+      </div>
+      <div class="controls">
+        <button id="btnRandom" class="btn-accent">Randomize</button>
+        <button id="btnPlayAll">Play all</button>
+        <div class="status" title="Audio-Status">
+          <span class="dot" id="audioDot"></span>
+          <span id="audioText">Audio: aus</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rows" id="rows"></div>
+
+    <div class="hint">
+      <div>Bedienung: <code>Tap/Klick</code> = nächster Ton · <code>Langer Druck</code> (iPad) / <code>Shift+Klick</code> (Desktop) = vorheriger Ton</div>
+      <div>Oktaven: Bass = eine Oktave tiefer als rechte Hand</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // --- Noten-Layout (chromatisch, ohne Theorie-Regeln) ---
+  const NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+  // Oktav-Entscheidung (praxisnah für Klavierlage):
+  // Bass in Oktave 2, rechte Hand in Oktave 5 (Bass eine Oktave darunter).
+  const BASS_OCT = 2;
+  const RH_OCT   = 5;
+
+  // 5 Akkorde x 4 Stimmen: [bass, r1, r2, r3], jeweils Index 0..11 in NOTES
+  const chords = Array.from({length:5}, () => [0, 4, 7, 11]);
+
+  // --- Minimal-Audio-Engine: Web Audio + Delay + Convolver-Reverb ---
+  let ctx = null;
+  let master = null;
+  let delay = null;
+  let feedback = null;
+  let reverb = null;
+  let wet = null;
+  let dry = null;
+
+  // (NEU) "Piano-ish" PeriodicWave (ohne Samples): harmonische Mischung + etwas Dämpfung
+  let pianoWave = null;
+
+  const audioDot = document.getElementById("audioDot");
+  const audioText = document.getElementById("audioText");
+
+  function setAudioStatus(on){
+    audioDot.classList.toggle("on", !!on);
+    audioText.textContent = on ? "Audio: an" : "Audio: aus";
+  }
+
+  function midiToHz(midi){
+    return 440 * Math.pow(2, (midi - 69)/12);
+  }
+
+  function noteToMidi(noteIndex, octave){
+    // C in octave 4 = MIDI 60 => MIDI = 12*(oct+1)+noteIndex
+    return 12 * (octave + 1) + noteIndex;
+  }
+
+  function createImpulseResponse(audioCtx, seconds = 1.6, decay = 2.2){
+    const rate = audioCtx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const impulse = audioCtx.createBuffer(2, length, rate);
+    for(let ch=0; ch<2; ch++){
+      const data = impulse.getChannelData(ch);
+      for(let i=0; i<length; i++){
+        const t = i / length;
+        // Rauschimpuls mit exponentiellem Abklingen
+        data[i] = (Math.random()*2 - 1) * Math.pow(1 - t, decay);
+      }
+    }
+    return impulse;
+  }
+
+  // (NEU) Erzeuge eine PeriodicWave mit piano-artigen Obertönen (ohne Samples)
+  function createPianoWave(audioCtx){
+    // WebAudio: real/imag Arrays, Index = Harmonische
+    // Wir nutzen primär Cos-Komponenten (real) = 0 und Sin (imag) für spektrale Mischung.
+    // Ziel: fundamental stark, mehrere Obertöne, höhere schnell abfallend.
+    const harmonics = 16;
+    const real = new Float32Array(harmonics);
+    const imag = new Float32Array(harmonics);
+
+    real[0] = 0; imag[0] = 0;
+
+    for(let n = 1; n < harmonics; n++){
+      // Basis-Abfall ~ 1/n, plus zusätzliche Dämpfung der sehr hohen Obertöne
+      let amp = 1 / n;
+
+      // Piano-ish: 2., 3., 4. relativ präsent; höhere stärker gedämpft
+      if(n === 2) amp *= 0.95;
+      if(n === 3) amp *= 0.85;
+      if(n === 4) amp *= 0.75;
+      if(n === 5) amp *= 0.55;
+      if(n >= 6) amp *= 0.35;
+      if(n >= 10) amp *= 0.22;
+
+      // kleine Phasenvariation (fix) für etwas "Körper"
+      // (keine Randomness pro Note, damit der Klang konsistent bleibt)
+      const phase = (n % 2 === 0) ? 0.12 : -0.08;
+
+      // Sinus-Anteil (imag) mit Phase, Cos (real) klein lassen
+      imag[n] = amp * Math.cos(phase);
+      real[n] = amp * Math.sin(phase) * 0.18;
+    }
+
+    return audioCtx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+
+  function ensureAudio(){
+    if(ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+    master = ctx.createGain();
+    master.gain.value = 0.85;
+
+    // Dry/Wet
+    dry = ctx.createGain(); dry.gain.value = 0.78;
+    wet = ctx.createGain(); wet.gain.value = 0.55;
+
+    // Delay (leicht)
+    delay = ctx.createDelay(1.0);
+    delay.delayTime.value = 0.18;
+
+    feedback = ctx.createGain();
+    feedback.gain.value = 0.22;
+
+    // Reverb (Convolver)
+    reverb = ctx.createConvolver();
+    reverb.buffer = createImpulseResponse(ctx, 1.7, 2.35);
+
+    // Routing:
+    // input -> dry -> master
+    // input -> delay -> reverb -> wet -> master
+    // delay feedback loop
+    // master -> destination
+    delay.connect(feedback);
+    feedback.connect(delay);
+
+    // master out
+    master.connect(ctx.destination);
+
+    // wet chain
+    delay.connect(reverb);
+    reverb.connect(wet);
+    wet.connect(master);
+
+    // dry
+    dry.connect(master);
+
+    // (NEU) Pianowave einmalig erzeugen
+    pianoWave = createPianoWave(ctx);
+
+    setAudioStatus(true);
+  }
+
+  async function unlockAudio(){
+    ensureAudio();
+    if(ctx.state === "suspended"){
+      await ctx.resume();
+    }
+    setAudioStatus(true);
+  }
+
+  // Spielt einen 4-stimmigen Akkord gleichzeitig (piano-ish) mit ADSR + leichter Filterung
+  function playChord(voiceNotes){
+    ensureAudio();
+    const now = ctx.currentTime;
+
+    // (NEU) Piano-artige Hüllkurve: schneller Attack, kurzer Decay auf Sustain, dann Release
+    const attack  = 0.004;
+    const decay   = 0.16;
+    const sustain = 0.42;
+    const hold    = 0.28;   // Zeit, die Sustain gehalten wird
+    const release = 0.55;
+
+    // Summenpegel pro Stimme runter (Obertöne sind lauter als reine Sinuswelle)
+    const perVoice = 0.12;
+
+    const inputBus = ctx.createGain();
+    inputBus.gain.value = 1.0;
+    inputBus.connect(dry);
+    inputBus.connect(delay);
+
+    const freqs = [
+      midiToHz(noteToMidi(voiceNotes[0], BASS_OCT)),
+      midiToHz(noteToMidi(voiceNotes[1], RH_OCT)),
+      midiToHz(noteToMidi(voiceNotes[2], RH_OCT)),
+      midiToHz(noteToMidi(voiceNotes[3], RH_OCT))
+    ];
+
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+
+      // (NEU) PeriodicWave statt sine
+      osc.setPeriodicWave(pianoWave);
+
+      // leichte, feste "Chorus"-Breite ohne Instabilität:
+      const detuneCents = (idx - 1.5) * 2.2; // -3.3 .. +3.3 cents
+      osc.detune.setValueAtTime(detuneCents, now);
+
+      osc.frequency.setValueAtTime(f, now);
+
+      // (NEU) Filter pro Stimme: weiches Lowpass (piano-like Dämpfung der sehr hohen Obertöne)
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      // je höher der Ton, desto höher der Cutoff (damit Höhen bei RH nicht zu matt werden)
+      const cutoff = Math.min(12000, Math.max(2200, f * 5.2));
+      lp.frequency.setValueAtTime(cutoff, now);
+      lp.Q.setValueAtTime(0.6, now);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+
+      // ADSR
+      g.gain.exponentialRampToValueAtTime(perVoice, now + attack);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, perVoice * sustain), now + attack + decay);
+      g.gain.setValueAtTime(Math.max(0.0002, perVoice * sustain), now + attack + decay + hold);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + attack + decay + hold + release);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(inputBus);
+
+      osc.start(now);
+      osc.stop(now + attack + decay + hold + release + 0.03);
+    });
+
+    // inputBus später trennen (Browser GC)
+    setTimeout(() => {
+      try{ inputBus.disconnect(); } catch(e){}
+    }, Math.ceil((attack + decay + hold + release + 0.12) * 1000));
+  }
+
+  // --- UI Render ---
+  const rowsEl = document.getElementById("rows");
+
+  function noteLabel(noteIndex){ return NOTES[noteIndex]; }
+
+  function clampIndex(i){
+    const n = NOTES.length;
+    return ((i % n) + n) % n;
+  }
+
+  function randomNoteIndex(){
+    return Math.floor(Math.random() * NOTES.length);
+  }
+
+  function randomizeAll(){
+    for(let r=0; r<chords.length; r++){
+      chords[r] = [randomNoteIndex(), randomNoteIndex(), randomNoteIndex(), randomNoteIndex()];
+    }
+    render();
+  }
+
+  function render(){
+    rowsEl.innerHTML = "";
+    chords.forEach((ch, rowIdx) => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const grid = document.createElement("div");
+      grid.className = "chord-grid";
+
+      // Bass Feld
+      const bass = document.createElement("div");
+      bass.className = "note bass";
+      bass.innerHTML = `<span class="badge">Bass</span><span>${noteLabel(ch[0])}</span>`;
+      bass.title = "Bassnote (linke Hand). Klick = nächster Ton, Shift+Klick = vorheriger Ton.";
+      bass.addEventListener("pointerdown", async (ev) => {
+        await unlockAudio();
+        // Desktop: Shift = previous tone. iPad: long press = previous tone.
+        if (ev.shiftKey) {
+          chords[rowIdx][0] = clampIndex(chords[rowIdx][0] - 1);
+          render();
+          return;
+        }
+
+        let longPressed = false;
+        const t = setTimeout(() => {
+          longPressed = true;
+          chords[rowIdx][0] = clampIndex(chords[rowIdx][0] - 1);
+          render();
+        }, 420);
+
+        const finish = () => {
+          clearTimeout(t);
+          if (!longPressed) {
+            chords[rowIdx][0] = clampIndex(chords[rowIdx][0] + 1);
+            render();
+          }
+        };
+
+        const onUp = () => finish();
+        window.addEventListener("pointerup", onUp, { once: true });
+        window.addEventListener("pointercancel", onUp, { once: true });
+      });
+
+      // Rechte Hand: 3 Felder enger
+      const triad = document.createElement("div");
+      triad.className = "triad";
+
+      for(let v=1; v<=3; v++){
+        const cell = document.createElement("div");
+        cell.className = "note";
+        cell.innerHTML = `<span class="badge">RH</span><span>${noteLabel(ch[v])}</span>`;
+        cell.title = "Rechte Hand. Klick = nächster Ton, Shift+Klick = vorheriger Ton.";
+        cell.addEventListener("pointerdown", async (ev) => {
+          await unlockAudio();
+          // Desktop: Shift = previous tone. iPad: long press = previous tone.
+          if (ev.shiftKey) {
+            chords[rowIdx][v] = clampIndex(chords[rowIdx][v] - 1);
+            render();
+            return;
+          }
+
+          let longPressed = false;
+          const t = setTimeout(() => {
+            longPressed = true;
+            chords[rowIdx][v] = clampIndex(chords[rowIdx][v] - 1);
+            render();
+          }, 420);
+
+          const finish = () => {
+            clearTimeout(t);
+            if (!longPressed) {
+              chords[rowIdx][v] = clampIndex(chords[rowIdx][v] + 1);
+              render();
+            }
+          };
+
+          const onUp = () => finish();
+          window.addEventListener("pointerup", onUp, { once: true });
+          window.addEventListener("pointercancel", onUp, { once: true });
+        });
+        triad.appendChild(cell);
+      }
+
+      grid.appendChild(bass);
+      grid.appendChild(triad);
+
+      const playBtn = document.createElement("button");
+      playBtn.className = "tiny";
+      playBtn.innerHTML = "▶";
+      playBtn.title = "Diesen Akkord abspielen";
+      playBtn.addEventListener("click", async () => {
+        await unlockAudio();
+        playChord(chords[rowIdx]);
+      });
+
+      // Optional: kleine Zeilen-Randomize Taste (würde das Bedienfeld “pro Reihe” ergänzen)
+      const rndBtn = document.createElement("button");
+      rndBtn.className = "tiny";
+      rndBtn.innerHTML = "⟳";
+      rndBtn.title = "Diese Reihe neu würfeln";
+      rndBtn.addEventListener("click", async () => {
+        await unlockAudio();
+        chords[rowIdx] = [randomNoteIndex(), randomNoteIndex(), randomNoteIndex(), randomNoteIndex()];
+        render();
+      });
+
+      row.appendChild(grid);
+      row.appendChild(rndBtn);
+      row.appendChild(playBtn);
+
+      rowsEl.appendChild(row);
+    });
+  }
+
+  // --- Global Controls ---
+  document.getElementById("btnRandom").addEventListener("click", async () => {
+    await unlockAudio();
+    randomizeAll();
+  });
+
+  document.getElementById("btnPlayAll").addEventListener("click", async () => {
+    await unlockAudio();
+    // nacheinander (je Reihe) mit Abstand
+    const gap = 520; // ms
+    chords.forEach((ch, i) => {
+      setTimeout(() => playChord(ch), i * gap);
+    });
+  });
+
+  // Initial
+  setAudioStatus(false);
+  randomizeAll(); // Start gleich mit Zufall
+})();
+</script>
+</body>
+</html>

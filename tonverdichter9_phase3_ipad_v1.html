@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ton(ver)dichter 9 – Phase 3 (auf Phase 2 aufgebaut)</title>
+  <link rel="manifest" href="poetische-instrumente-v1.webmanifest">
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#121a24; --panel2:#0f1520; --ink:#d7e0ea; --muted:#7f93a8;
+      --acc:#7bdcff; --acc2:#ff7be2; --line:#223044; --good:#74f7a5; --warn:#ffcc66;
+      --bad:#ff6b6b; --btn:#1b2736;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:linear-gradient(180deg,#070a0e 0%, #0b111a 35%, #070a0e 100%); color:var(--ink); font-family:var(--font)}
+    h1{font-size:16px; margin:0 0 10px 0; font-weight:650; color:#e6f1ff}
+    .wrap{max-width:1300px; margin:18px auto; padding:0 14px 24px}
+    .row{display:grid; gap:12px}
+    .top{grid-template-columns: 1.2fr 1fr 1fr 1fr; align-items:stretch}
+    .tracks{grid-template-columns: 1fr 1fr 1fr}
+
+    /* iPad Edition v1.0 layout patches */
+    .globalRow{grid-template-columns: 1fr !important; align-items:stretch}
+    .threePanels{grid-template-columns: 1fr 1fr 1fr; align-items:stretch}
+    @media (max-width: 980px){
+      .threePanels{grid-template-columns: 1fr !important;}
+    }
+    /* ensure panels don't clip controls on the right */
+    .panel{overflow: visible}
+    select, input, button{max-width:100%}
+
+    .bottom{grid-template-columns: 1fr}
+    .panel{background:linear-gradient(180deg,var(--panel) 0%, var(--panel2) 100%); border:1px solid var(--line); border-radius:14px; padding:12px; box-shadow:0 10px 25px rgba(0,0,0,.25)}
+    .panel.smallpad{padding:10px}
+    .gridTitle{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+    .muted{color:var(--muted)}
+    .controls{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    .controls3{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px}
+    .controls4{display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:10px}
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    input[type="range"]{width:100%}
+    select, input[type="number"], input[type="text"]{
+      width:100%; padding:9px 10px; border-radius:10px; border:1px solid var(--line);
+      background:#0b111a; color:var(--ink); outline:none;
+    }
+    .kv{display:flex; gap:8px; align-items:center}
+    .kv .v{font-variant-numeric: tabular-nums; color:#cfe7ff}
+    .btnbar{display:flex; flex-wrap:wrap; gap:8px}
+    button{
+      padding:9px 11px; border-radius:12px; border:1px solid var(--line); background:var(--btn); color:var(--ink);
+      cursor:pointer; transition:transform .05s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    button:hover{border-color:#345073}
+    button:active{transform:translateY(1px)}
+    button.primary{border-color:rgba(123,220,255,.55); box-shadow:0 0 0 2px rgba(123,220,255,.08) inset}
+    button.good{border-color:rgba(116,247,165,.55)}
+    button.warn{border-color:rgba(255,204,102,.6)}
+    button.bad{border-color:rgba(255,107,107,.6)}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas; background:#0b111a; border:1px solid var(--line); padding:2px 6px; border-radius:7px; color:#bfe9ff}
+    .seqWrap{display:grid; gap:10px}
+    .seqRow{display:grid; grid-template-columns: 110px repeat(13, 1fr); gap:6px; align-items:center}
+    .seqRow .name{font-size:12px; color:var(--muted); padding-left:4px}
+    .step{
+      height:34px; border-radius:10px; border:1px solid var(--line); background:#0b111a;
+      display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--muted);
+      cursor:pointer; user-select:none;
+    }
+    .step.on{background:rgba(123,220,255,.14); color:#dff6ff; border-color:rgba(123,220,255,.45)}
+    .step.play{outline:2px solid rgba(255,123,226,.35)}
+    .status{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .pill{padding:5px 9px; border-radius:999px; border:1px solid var(--line); background:#0b111a; color:var(--muted); font-size:12px}
+    .pill.live{color:#dbffee; border-color:rgba(116,247,165,.45)}
+    .pill.stopped{color:#ffd9d9; border-color:rgba(255,107,107,.45)}
+    .pill.midion{color:#e9ddff; border-color:rgba(175,123,255,.45)}
+    textarea{
+      width:100%; min-height:170px; resize:vertical; padding:10px; border-radius:12px; border:1px solid var(--line);
+      background:#081018; color:#cfe0f2; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas;
+      font-size:12px; line-height:1.35;
+    }
+    .mmatrix{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px}
+    .mmcell{border:1px solid var(--line); border-radius:12px; padding:8px; background:#0b111a}
+    .tiny{font-size:11px; color:var(--muted)}
+    .right{display:flex; justify-content:flex-end; gap:8px}
+  
+  /* iPad Edition v1.0: Home button */
+  .homeBtn{
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 9999;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(10,12,18,0.65);
+    backdrop-filter: blur(10px);
+    color: inherit;
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 1;
+    user-select: none;
+  }
+  .homeBtn:active{ transform: scale(0.98); }
+  @media (pointer:coarse){
+    .homeBtn{ padding: 12px 16px; border-radius: 16px; font-size: 17px; }
+  }
+
+</style>
+</head>
+<body>
+<a class="homeBtn" href="index_ipad_v1.html">◀︎ Instrumente</a>
+
+  <div class="wrap">
+    <div class="gridTitle">
+      <div>
+        <h1>Ton(ver)dichter 9 – Phase 3 <span class="muted">(Phase 2 + Amselhaftigkeit)</span></h1>
+        <div class="status">
+          <span id="pillRun" class="pill stopped">● stopped</span>
+          <span id="pillAudio" class="pill">Audio: idle</span>
+          <span id="pillMidi" class="pill">MIDI: off</span>
+          <span class="pill">Start/Stop: <span class="kbd">Space</span></span>
+          <span class="pill">Loop: 13 Steps (poetisch, absichtlich ungerade)</span>
+        </div>
+      </div>
+      <div class="btnbar">
+        <button class="primary" id="btnStart">▶ Start</button>
+        <button id="btnStop">■ Stop</button>
+        <button class="good" id="btnRandom">✦ Häußler-Impuls (pattern sculpt)</button>
+        <button class="warn" id="btnClear">⟲ Clear</button>
+      </div>
+    </div>
+
+    <!-- Global -->
+    <div class="row globalRow">
+      <div class="panel">
+        <div class="gridTitle">
+          <div><strong>Global</strong> <span class="muted">— Tonart, Tempo, FX, Amselhaftigkeit</span></div>
+          <div class="right">
+            <button id="btnSavePreset">Preset speichern</button>
+            <button id="btnLoadPreset">Preset laden</button>
+          </div>
+        </div>
+
+        <div class="controls4">
+          <div>
+            <label>Tonart (global)</label>
+            <select id="gScale">
+              <option value="major">Dur</option>
+              <option value="minor">Moll</option>
+              <option value="phrygian">Phrygisch</option>
+              <option value="balkan">Balkan</option>
+              <option value="blues">Blues</option>
+            </select>
+          </div>
+          <div>
+            <label>BPM (40–200)</label>
+            <input id="gBpm" type="range" min="40" max="200" step="1" value="92" />
+            <div class="kv"><span class="muted">Wert:</span> <span class="v" id="gBpmV">92</span></div>
+          </div>
+          <div>
+            <label>Taktgefühl</label>
+            <select id="gMeter">
+              <option value="4/4">4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="8/4">8/4</option>
+            </select>
+            <div class="tiny">Akzent/Metronom-Gruppierung (Steps bleiben 13).</div>
+          </div>
+          <div>
+            <label>Metronom</label>
+            <div class="btnbar">
+              <button id="btnMetro" class="primary">Metronom: ON</button>
+              <button id="btnMidi">MIDI Enable</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div class="controls4">
+          <div>
+            <label>Global Lowpass (100–20000 Hz)</label>
+            <input id="gLP" type="range" min="100" max="20000" step="1" value="18000" />
+            <div class="kv"><span class="muted">Hz:</span> <span class="v" id="gLPV">18000</span></div>
+          </div>
+          <div>
+            <label>Reverb (0.00–1.00)</label>
+            <input id="gRev" type="range" min="0" max="1" step="0.01" value="0.22" />
+            <div class="kv"><span class="muted">Wert:</span> <span class="v" id="gRevV">0.22</span></div>
+          </div>
+          <div>
+            <label>Delay Time (0.00–1.00 s)</label>
+            <input id="gDT" type="range" min="0" max="1" step="0.01" value="0.26" />
+            <div class="kv"><span class="muted">s:</span> <span class="v" id="gDTV">0.26</span></div>
+          </div>
+          <div>
+            <label>Delay Feedback (0.00–0.90)</label>
+            <input id="gDF" type="range" min="0" max="0.9" step="0.01" value="0.34" />
+            <div class="kv"><span class="muted">Wert:</span> <span class="v" id="gDFV">0.34</span></div>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div class="controls4">
+          <div>
+            <label>Häußler Intensität (0.00–1.00)</label>
+            <input id="gHae" type="range" min="0" max="1" step="0.01" value="0.55" />
+            <div class="kv"><span class="muted">Wert:</span> <span class="v" id="gHaeV">0.55</span></div>
+            <div class="tiny">Pattern-Sculpt + Pitch-Disturb + Wobble-Skalierung.</div>
+          </div>
+
+          <!-- Phase 2 Wobble -->
+          <div>
+            <label>Häußler Wobble (Gain-Mod)</label>
+            <div class="btnbar">
+              <button id="btnWobble">Wobble: OFF</button>
+            </div>
+            <input id="gWob" type="range" min="0" max="1" step="0.01" value="0.18" />
+            <div class="kv"><span class="muted">Depth:</span> <span class="v" id="gWobV">0.18</span></div>
+            <div class="tiny">Zusätzlicher „zitternder Atem“ auf der Lautstärke (live).</div>
+          </div>
+
+          <!-- Phase 3: only addition -->
+          <div>
+            <label>Amselhaftigkeit (0.00–1.00)</label>
+            <input id="gAmsel" type="range" min="0" max="1" step="0.01" value="0.00" />
+            <div class="kv"><span class="muted">Wert:</span> <span class="v" id="gAmselV">0.00</span></div>
+            <div class="tiny">Silben (Mikro-Phrasen), Microtonalität, Call&Response (Audio).</div>
+          </div>
+
+          <div>
+            <label>Totentanz-Modul</label>
+            <div class="btnbar">
+              <button id="btnTotentanz">Totentanz: OFF</button>
+              <button id="btnDrone">Drone: OFF</button>
+            </div>
+            <div class="tiny">Totentanz: dunklere Akzente + Glocken-Figur. Drone: Grundton-Teppich.</div>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div class="controls3">
+          <div>
+            <label>Live-Loop</label>
+            <div class="btnbar">
+              <button class="primary" id="btnLoop">Loop: ON</button>
+              <button id="btnOneShot">One-Shot</button>
+            </div>
+            <div class="tiny">Loop = kontinuierlich. One-Shot = eine Runde (13 Steps).</div>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="tiny">Tipp: Amselhaftigkeit ~0.35–0.70 = sehr lebendig, aber kontrolliert.</div>
+          </div>
+          <div>
+            <label>&nbsp;</label>
+            <div class="tiny">Mute einzelne Spuren → Dialoge werden hörbar.</div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+    <div class="row threePanels">
+      <div class="panel">
+        <div class="gridTitle"><div><strong>Pattern</strong> <span class="muted">— speichern/laden</span></div></div>
+        <div class="btnbar">
+          <button id="btnSavePattern">Pattern export (JSON)</button>
+          <button id="btnLoadPattern">Pattern import (JSON)</button>
+          <button id="btnCopyPattern">Pattern → Clipboard</button>
+          <button id="btnPastePattern">Clipboard → Pattern</button>
+        </div>
+        <div class="tiny" style="margin-top:8px">JSON enthält Steps + Noten-Generatorzustand. Preset enthält zusätzlich globale/Spur-Parameter.</div>
+      </div>
+
+      <div class="panel">
+        <div class="gridTitle"><div><strong>Export</strong> <span class="muted">— TXT / WAV / MIDI</span></div></div>
+        <div class="controls3">
+          <div>
+            <label>TXT (Noten + Step-Zuordnung)</label>
+            <button id="btnExportTxt">TXT erzeugen</button>
+            <div class="tiny">Download als .txt.</div>
+          </div>
+          <div>
+            <label>WAV Export (Download)</label>
+            <select id="wavLen">
+              <option value="1">1 Loop</option>
+              <option value="2" selected>2 Loops</option>
+              <option value="4">4 Loops</option>
+              <option value="8">8 Loops</option>
+            </select>
+            <button id="btnExportWav" class="good">WAV rendern</button>
+            <div class="tiny">Offline-Render (Silben/Antworten sind im WAV).</div>
+          </div>
+          <div>
+            <label>MIDI Export (Download)</label>
+            <button id="btnExportMidi" class="good">MIDI erzeugen</button>
+            <div class="tiny">MIDI bleibt Basis-Pattern (1 Note/Step).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="gridTitle"><div><strong>Modulations-Matrix</strong> <span class="muted">(Nice-to-have, klein)</span></div></div>
+        <div class="mmatrix">
+          <div class="mmcell">
+            <div class="tiny"><strong>LFO A</strong> → Cutoff</div>
+            <label>Rate (Hz)</label><input id="lfoAR" type="range" min="0" max="12" step="0.1" value="1.2">
+            <label>Depth</label><input id="lfoAD" type="range" min="0" max="1" step="0.01" value="0.18">
+          </div>
+          <div class="mmcell">
+            <div class="tiny"><strong>LFO B</strong> → Detune (Spur 2)</div>
+            <label>Rate (Hz)</label><input id="lfoBR" type="range" min="0" max="12" step="0.1" value="0.6">
+            <label>Depth</label><input id="lfoBD" type="range" min="0" max="1" step="0.01" value="0.10">
+          </div>
+          <div class="mmcell">
+            <div class="tiny"><strong>LFO C</strong> → Volume (Spur 3)</div>
+            <label>Rate (Hz)</label><input id="lfoCR" type="range" min="0" max="12" step="0.1" value="0.9">
+            <label>Depth</label><input id="lfoCD" type="range" min="0" max="1" step="0.01" value="0.12">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tracks -->
+    </div>
+
+    <div class="row tracks" style="margin-top:12px">
+      <div class="panel smallpad" id="track1"></div>
+      <div class="panel smallpad" id="track2"></div>
+      <div class="panel smallpad" id="track3"></div>
+    </div>
+
+    <!-- Sequencer -->
+    <div class="row bottom" style="margin-top:12px">
+      <div class="panel">
+        <div class="gridTitle">
+          <div><strong>Sequenzerraster</strong> <span class="muted">— 3 Reihen × 13 Steps</span></div>
+          <div class="btnbar">
+            <button id="btnShiftL">⟵ Shift</button>
+            <button id="btnShiftR">Shift ⟶</button>
+            <button id="btnGenNotes">Noten neu würfeln</button>
+          </div>
+        </div>
+        <div class="seqWrap" id="seq"></div>
+        <div style="height:10px"></div>
+        <div class="btnbar">
+          <button class="primary" id="btnSpaceHint">Starten wie Space-Taste (klick)</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="gridTitle">
+          <div><strong>Display</strong> <span class="muted">— Noten je Spur/Step (Zahl + Notenname) + Step-Zuordnung</span></div>
+          <div class="btnbar">
+            <button id="btnRefreshDisplay">Display aktualisieren</button>
+            <button id="btnCopyDisplay">Display → Clipboard</button>
+          </div>
+        </div>
+        <textarea id="display" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <input id="fileIn" type="file" accept=".json" style="display:none" />
+  </div>
+
+<script>
+(() => {
+  // ---------- Utilities ----------
+  const $ = (id)=>document.getElementById(id);
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp = (a,b,t)=>a+(b-a)*t;
+  const nowISO = ()=> new Date().toISOString().replace(/[:.]/g,"-");
+
+  const rand = (a,b)=> a + Math.random()*(b-a);
+  const randi = (a,b)=> Math.floor(rand(a,b+1));
+  const choice = (arr)=> arr[Math.floor(Math.random()*arr.length)];
+
+  const noteNames = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const midiToName = (m)=> {
+    const n = noteNames[(m%12+12)%12];
+    const o = Math.floor(m/12)-1;
+    return `${n}${o}`;
+  };
+  const midiToFreq = (m)=> 440 * Math.pow(2, (m-69)/12);
+
+  // Scales (degrees in semitones from root)
+  const SCALES = {
+    major:   [0,2,4,5,7,9,11],
+    minor:   [0,2,3,5,7,8,10],
+    phrygian:[0,1,3,5,7,8,10],
+    balkan:  [0,2,3,5,7,9,10],
+    blues:   [0,3,5,6,7,10]
+  };
+
+  // tv7_1 haeussler_disturb port
+  function haeusslerDisturb(midi, intensity){
+    if(Math.random() < intensity){
+      const d = (Math.random()<0.5 ? -1 : 1) * (Math.random()<0.5 ? 1 : 2);
+      return midi + d;
+    }
+    return midi;
+  }
+
+  // ---------- State ----------
+  const state = {
+    rootMidi: 60, // C4
+    global: {
+      scale: "major",
+      bpm: 92,
+      meter: "4/4",
+      metronome: true,
+      lowpass: 18000,
+      reverb: 0.22,
+      delayTime: 0.26,
+      delayFb: 0.34,
+      haeussler: 0.55,
+
+      // Phase 2 wobble
+      wobble: false,
+      wobbleDepth: 0.18,
+
+      // Phase 3 addition (only)
+      amsel: 0.00,
+
+      loop: true,
+      totentanz: false,
+      drone: false,
+      oneShot: false
+    },
+    tracks: [
+      mkTrack("Spur 1", "sine"),
+      mkTrack("Spur 2", "sawtooth"),
+      mkTrack("Spur 3", "square")
+    ],
+    steps: [
+      new Array(13).fill(false),
+      new Array(13).fill(false),
+      new Array(13).fill(false)
+    ],
+    notes: [
+      new Array(13).fill(60),
+      new Array(13).fill(60),
+      new Array(13).fill(60)
+    ],
+    lfo: {
+      A: {rate:1.2, depth:0.18, phase:0},
+      B: {rate:0.6, depth:0.10, phase:0},
+      C: {rate:0.9, depth:0.12, phase:0}
+    },
+    running: false,
+    stepIndex: 0,
+    nextStepTime: 0,
+    schedulerId: null,
+    lookahead: 0.025,  // seconds
+    scheduleAhead: 0.12, // seconds
+  };
+
+  function mkTrack(name, wf){
+    return {
+      name,
+      waveform: wf, // "sine" | "sawtooth" | "square"
+      vol: 0.55,
+      tempoFactor: 1.0,
+      attack: 0.01,
+      decay: 0.10,
+      sustain: 0.22,
+      release: 0.12,
+      scale: "major",
+      octave: 0
+    };
+  }
+
+  // Seed pattern & notes
+  function seed(){
+    for(let t=0;t<3;t++){
+      for(let i=0;i<13;i++){
+        state.steps[t][i] = (Math.random() < (t===0?0.42:(t===1?0.34:0.28)));
+      }
+    }
+    regenNotes(true);
+  }
+
+  // ---------- Audio Engine ----------
+  let AC = null;
+  let master = null, lp = null, dry = null, revSend = null, convolver = null, delay = null, delayFb = null, delayWet = null;
+  let metroGain = null;
+
+  // Drone nodes
+  let droneOsc = null, droneGain = null;
+
+  function ensureAudio(){
+    if(AC) return;
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = 0.9;
+
+    lp = AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value = state.global.lowpass; lp.Q.value = 0.7;
+
+    dry = AC.createGain(); dry.gain.value = 1.0;
+
+    delay = AC.createDelay(1.0);
+    delay.delayTime.value = state.global.delayTime;
+    delayFb = AC.createGain(); delayFb.gain.value = state.global.delayFb;
+    delayWet = AC.createGain(); delayWet.gain.value = 0.5;
+
+    delay.connect(delayFb);
+    delayFb.connect(delay);
+
+    convolver = AC.createConvolver();
+    convolver.buffer = makeImpulseResponse(AC, 2.5, 2.0);
+    revSend = AC.createGain(); revSend.gain.value = state.global.reverb;
+
+    metroGain = AC.createGain(); metroGain.gain.value = 0.25;
+
+    dry.connect(lp);
+    delay.connect(delayWet); delayWet.connect(lp);
+    revSend.connect(convolver); convolver.connect(lp);
+    metroGain.connect(lp);
+
+    lp.connect(master);
+    master.connect(AC.destination);
+
+    $("pillAudio").textContent = "Audio: ready";
+    updateAudioParams();
+  }
+
+  function makeImpulseResponse(ac, seconds, decay){
+    const rate = ac.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const ir = ac.createBuffer(2, length, rate);
+    for(let c=0;c<2;c++){
+      const ch = ir.getChannelData(c);
+      for(let i=0;i<length;i++){
+        const t = i/length;
+        ch[i] = (Math.random()*2-1) * Math.pow(1-t, decay);
+      }
+    }
+    return ir;
+  }
+
+  function updateAudioParams(){
+    if(!AC) return;
+    lp.frequency.setTargetAtTime(state.global.lowpass, AC.currentTime, 0.02);
+    revSend.gain.setTargetAtTime(state.global.reverb, AC.currentTime, 0.02);
+    delay.delayTime.setTargetAtTime(state.global.delayTime, AC.currentTime, 0.02);
+    delayFb.gain.setTargetAtTime(state.global.delayFb, AC.currentTime, 0.02);
+  }
+
+  function setDrone(on){
+    ensureAudio();
+    if(on){
+      if(droneOsc) return;
+      droneOsc = AC.createOscillator();
+      droneGain = AC.createGain();
+      droneOsc.type = "sine";
+      droneOsc.frequency.value = midiToFreq(state.rootMidi - 12);
+      droneGain.gain.value = 0.0;
+      droneOsc.connect(droneGain);
+      droneGain.connect(dry);
+      droneGain.connect(revSend);
+      droneGain.connect(delay);
+
+      droneOsc.start();
+      droneGain.gain.setTargetAtTime(0.08, AC.currentTime, 0.2);
+    }else{
+      if(!droneOsc) return;
+      const t = AC.currentTime;
+      droneGain.gain.setTargetAtTime(0.0, t, 0.15);
+      setTimeout(()=> {
+        try{ droneOsc.stop(); }catch(e){}
+        droneOsc.disconnect();
+        droneGain.disconnect();
+        droneOsc=null; droneGain=null;
+      }, 400);
+    }
+  }
+
+  function triggerVoice(trackIndex, midi, time, velocity=0.9, isTotentanzAccent=false, detuneExtraCents=0){
+    const tr = state.tracks[trackIndex];
+    const osc = AC.createOscillator();
+    const g = AC.createGain();
+
+    osc.type = tr.waveform;
+    const detuneCents = (state.global.totentanz ? (isTotentanzAccent? 9: 3) : 0) + detuneExtraCents;
+    osc.detune.setValueAtTime(detuneCents, time);
+
+    osc.frequency.setValueAtTime(midiToFreq(midi), time);
+
+    const a = tr.attack, d = tr.decay, s = tr.sustain, r = tr.release;
+    let peak = tr.vol * velocity * (state.global.totentanz ? (isTotentanzAccent?1.05:0.95):1.0);
+
+    // Phase 2: Wobble
+    if(state.global.wobble){
+      const wob = state.global.wobbleDepth * state.global.haeussler; // 0..1
+      const factor = 1.0 + (Math.random()*2 - 1) * 0.18 * wob;
+      peak *= factor;
+    }
+
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), time + Math.max(0.001,a));
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak*clamp(s,0.02,1)), time + Math.max(0.001,a) + Math.max(0.001,d));
+    g.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.001,a)+Math.max(0.001,d)+Math.max(0.02,r));
+
+    osc.connect(g);
+    g.connect(dry);
+    g.connect(revSend);
+    g.connect(delay);
+
+    osc.start(time);
+    osc.stop(time + a + d + r + 0.06);
+  }
+
+  function triggerMetronome(step, time){
+    if(!state.global.metronome) return;
+    const m = state.global.meter;
+    let group = 4;
+    if(m==="3/4") group = 3;
+    if(m==="8/4") group = 8;
+
+    const isAccent = (step % group) === 0;
+
+    const o = AC.createOscillator();
+    const g = AC.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(isAccent ? 1800 : 1200, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(isAccent?0.35:0.20, time+0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, time+0.03);
+    o.connect(g);
+    g.connect(metroGain);
+    o.start(time);
+    o.stop(time+0.05);
+  }
+
+  function triggerBell(time){
+    if(!state.global.totentanz) return;
+    const base = midiToFreq(state.rootMidi + 12);
+    [1, 1.5, 2.01, 2.98].forEach((mul,i)=>{
+      const o = AC.createOscillator();
+      const g = AC.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(base*mul, time);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.10/(i+1), time+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, time+0.9);
+      o.connect(g);
+      g.connect(revSend);
+      o.start(time);
+      o.stop(time+1.0);
+    });
+  }
+
+  // ---------- Phase 3 (added): Amselhaftigkeit ----------
+  function microDetuneCents(amsel){
+    // subtle: ±6c at low, ±35c at high
+    const max = lerp(6, 35, amsel);
+    return rand(-max, max);
+  }
+
+  function syllableCount(amsel){
+    // 1..5
+    const x = Math.random();
+    if(amsel < 0.12) return 1;
+    if(amsel < 0.25) return (x < 0.70 ? 1 : 2);
+    if(amsel < 0.50) return (x < 0.35 ? 1 : x < 0.85 ? 2 : 3);
+    if(amsel < 0.75) return (x < 0.15 ? 1 : x < 0.55 ? 2 : x < 0.88 ? 3 : 4);
+    return (x < 0.05 ? 1 : x < 0.30 ? 3 : x < 0.70 ? 4 : 5);
+  }
+
+  function scheduleSyllable(trackIndex, baseMidi, baseTime, stepDur, velocity, isAccent){
+    const amsel = state.global.amsel;
+    const n = syllableCount(amsel);
+
+    const span = stepDur * lerp(0.35, 0.85, amsel);
+    const gapMin = stepDur * lerp(0.04, 0.02, amsel);
+    const gapMax = stepDur * lerp(0.10, 0.06, amsel);
+
+    let t = baseTime;
+    let current = baseMidi;
+
+    for(let k=0;k<n;k++){
+      const move = (Math.random() < (0.35 + 0.35*amsel)) ? choice([-2,-1,1,2]) : 0;
+      current = (k===0) ? baseMidi : clamp(current + move, 24, 108);
+
+      const det = (amsel > 0.18) ? microDetuneCents(amsel) : 0;
+      const contour = (n===1) ? 1.0 : (k===0 ? 0.95 : k===n-1 ? 0.75 : 0.85);
+      const vel = velocity * contour * lerp(0.95, 1.05, Math.random());
+
+      triggerVoice(trackIndex, current, t, vel, isAccent, det);
+
+      t += rand(gapMin, gapMax);
+      if(t > baseTime + span) break;
+    }
+  }
+
+  function scheduleCallResponse(stepIndex, time, stepDur){
+    const amsel = state.global.amsel;
+    if(amsel <= 0.28) return;
+
+    // Spur 2 antwortet auf Spur 1
+    const p12 = 0.10 + 0.55*amsel;
+    if(state.steps[0][stepIndex] && Math.random() < p12){
+      const offset = randi(1,3);
+      const respStep = (stepIndex + offset) % 13;
+      let midi = state.notes[1][respStep];
+      if(Math.random() < 0.45) midi = clamp(midi + choice([-2,-1,1,2]), 24, 108);
+      const respTime = time + offset * stepDur * rand(0.75, 1.05);
+      const vel = 0.70 * lerp(0.7, 1.0, amsel);
+      scheduleSyllable(1, midi, respTime, stepDur, vel, false);
+    }
+
+    // Spur 3 kommentiert gelegentlich
+    const p3 = 0.04 + 0.28*amsel;
+    if(Math.random() < p3){
+      const offset = randi(0,2);
+      const respStep = (stepIndex + offset) % 13;
+      let midi = state.notes[2][respStep];
+      if(Math.random() < 0.55) midi = clamp(midi + choice([-5,-2,-1,1,2]), 24, 108);
+      const respTime = time + offset * stepDur * rand(0.35, 0.85);
+      const vel = 0.40 * lerp(0.6, 1.0, amsel);
+      scheduleSyllable(2, midi, respTime, stepDur, vel, false);
+    }
+  }
+
+  // ---------- Sequencing ----------
+  function stepDurationSec(){
+    return 60 / state.global.bpm / 2; // 1/8 note feel
+  }
+
+  function lfoValue(which, t){
+    const L = state.lfo[which];
+    if(!L) return 0;
+    return 0.5 + 0.5*Math.sin(2*Math.PI*L.rate*t + L.phase);
+  }
+
+  function scheduleStep(stepIndex, time){
+    triggerMetronome(stepIndex, time);
+
+    if(state.global.totentanz && stepIndex % 13 === 0){
+      triggerBell(time);
+    }
+
+    const stepDur = stepDurationSec();
+
+    // Phase 3: call&response scheduler
+    if(state.global.amsel > 0.01){
+      scheduleCallResponse(stepIndex, time, stepDur);
+    }
+
+    for(let t=0;t<3;t++){
+      if(!state.steps[t][stepIndex]) continue;
+
+      const tr = state.tracks[t];
+      const tf = clamp(tr.tempoFactor, 0.5, 2.0);
+      const localTime = time + (1.0/tf - 1.0) * 0.03;
+
+      const lfoC = lfoValue("C", localTime);
+
+      let vel = 0.85;
+      if(t===2){
+        vel *= (1.0 - state.lfo.C.depth) + (state.lfo.C.depth * (0.65 + 0.35*lfoC));
+      }
+
+      const group = (state.global.meter==="3/4")?3:(state.global.meter==="8/4")?8:4;
+      const isAccent = (stepIndex % group)===0;
+
+      const midi = state.notes[t][stepIndex];
+
+      // Phase 3: syllables when amsel>0
+      if(state.global.amsel > 0.01){
+        scheduleSyllable(t, midi, localTime, stepDur, vel, isAccent);
+      }else{
+        triggerVoice(t, midi, localTime, vel, isAccent, 0);
+      }
+    }
+
+    setPlayhead(stepIndex);
+  }
+
+  function scheduler(){
+    if(!state.running) return;
+    const ct = AC.currentTime;
+
+    const lfoA = lfoValue("A", ct);
+    const cutoff = clamp(state.global.lowpass * (1.0 - state.lfo.A.depth + state.lfo.A.depth*(0.6 + 0.8*lfoA)), 80, 20000);
+    lp.frequency.setTargetAtTime(cutoff, ct, 0.02);
+
+    while(state.nextStepTime < ct + state.scheduleAhead){
+      scheduleStep(state.stepIndex, state.nextStepTime);
+
+      const dur = stepDurationSec();
+      state.nextStepTime += dur;
+      state.stepIndex = (state.stepIndex + 1) % 13;
+
+      if(state.global.oneShot && state.stepIndex===0){
+        stop();
+        break;
+      }
+    }
+    state.schedulerId = setTimeout(scheduler, state.lookahead*1000);
+  }
+
+  function start(){
+    ensureAudio();
+    if(AC.state === "suspended") AC.resume();
+
+    if(state.running) return;
+    state.running = true;
+    $("pillRun").textContent = "● running";
+    $("pillRun").classList.remove("stopped");
+    $("pillRun").classList.add("live");
+
+    regenNotes(false);
+
+    state.stepIndex = 0;
+    state.nextStepTime = AC.currentTime + 0.05;
+    scheduler();
+  }
+
+  function stop(){
+    state.running = false;
+    if(state.schedulerId) { clearTimeout(state.schedulerId); state.schedulerId=null; }
+    $("pillRun").textContent = "● stopped";
+    $("pillRun").classList.add("stopped");
+    $("pillRun").classList.remove("live");
+    setPlayhead(-1);
+  }
+
+  function toggle(){
+    if(state.running) stop(); else start();
+  }
+
+  // ---------- Note generation ("Phase 2 engine, unchanged") ----------
+  function regenNotes(forceNewRoot=false){
+    const root = forceNewRoot
+      ? clamp(state.rootMidi + (Math.random()<0.5?0: (Math.random()<0.5? -2: +2)), 36, 84)
+      : state.rootMidi;
+
+    const H = state.global.haeussler; // 0..1
+
+    for(let t=0;t<3;t++){
+      const tr = state.tracks[t];
+      const scaleKey = tr.scale || state.global.scale;
+      const degrees = SCALES[scaleKey] || SCALES.major;
+
+      let lastDeg = Math.floor(Math.random()*degrees.length);
+      let motif = [];
+      for(let i=0;i<4;i++) motif.push(lastDeg);
+
+      for(let i=0;i<13;i++){
+        const wantsEcho = (H > 0.35) && (i>=4) && (Math.random() < (0.12 + 0.40*H));
+        if(wantsEcho){
+          lastDeg = motif[i%motif.length];
+        }else{
+          const stepwise = Math.random() < (0.25 + 0.55*H);
+          if(stepwise){
+            const dir = (Math.random()<0.5)?-1:+1;
+            lastDeg = clamp(lastDeg + dir*(Math.random()<0.8?1:2), 0, degrees.length-1);
+          }else{
+            lastDeg = Math.floor(Math.random()*degrees.length);
+          }
+        }
+
+        let semis = degrees[lastDeg];
+        if(state.global.totentanz && Math.random() < 0.10 + 0.12*H){
+          semis += (Math.random()<0.5?-1:+1);
+        }
+
+        const oct = tr.octave||0;
+        const base = root + 12*oct + semis;
+
+        const spread = (t===0?0 : t===1? -12 : +12);
+
+        let midi = clamp(base + spread, 24, 108);
+
+        // tv7_1 pitch disturb, driven by haeussler
+        midi = haeusslerDisturb(midi, state.global.haeussler);
+
+        state.notes[t][i] = clamp(midi, 24, 108);
+      }
+    }
+
+    refreshDisplay();
+  }
+
+  function haeusslerImpulse(){
+    const H = state.global.haeussler;
+    for(let t=0;t<3;t++){
+      for(let i=0;i<13;i++){
+        const baseP = (t===0?0.42:(t===1?0.34:0.28));
+        const restBias = 0.10 + 0.25*H;
+        const motifBias = 0.10 + 0.35*H;
+        const p = clamp(baseP - restBias + (Math.random()<motifBias?0.18:0), 0.05, 0.92);
+        state.steps[t][i] = (Math.random() < p);
+      }
+      if(!state.steps[t].some(Boolean)) state.steps[t][Math.floor(Math.random()*13)] = true;
+    }
+    regenNotes(false);
+    renderSeq();
+  }
+
+  // ---------- UI Builders ----------
+  function makeTrackUI(trackIndex){
+    const tr = state.tracks[trackIndex];
+    const rootEl = document.createElement("div");
+    rootEl.innerHTML = `
+      <div class="gridTitle">
+        <div><strong>${tr.name}</strong> <span class="muted">— Amsel-Stimme ${trackIndex+1}</span></div>
+        <div class="pill">Oktave: <span id="t${trackIndex}OctV">0</span></div>
+      </div>
+      <div class="controls">
+        <div>
+          <label>Waveform</label>
+          <select id="t${trackIndex}WF">
+            <option value="sine">Sinus</option>
+            <option value="sawtooth">Saw</option>
+            <option value="square">Square</option>
+          </select>
+        </div>
+        <div>
+          <label>Spurenlautstärke (0–1)</label>
+          <input id="t${trackIndex}Vol" type="range" min="0" max="1" step="0.01" value="${tr.vol}">
+          <div class="kv"><span class="muted">Wert:</span> <span class="v" id="t${trackIndex}VolV">${tr.vol.toFixed(2)}</span></div>
+        </div>
+        <div>
+          <label>Tempo Faktor (0.5–2.0)</label>
+          <input id="t${trackIndex}TF" type="range" min="0.5" max="2" step="0.01" value="${tr.tempoFactor}">
+          <div class="kv"><span class="muted">Wert:</span> <span class="v" id="t${trackIndex}TFV">${tr.tempoFactor.toFixed(2)}</span></div>
+        </div>
+        <div>
+          <label>Tonart (Spur)</label>
+          <select id="t${trackIndex}Scale">
+            <option value="major">Dur</option>
+            <option value="minor">Moll</option>
+            <option value="phrygian">Phrygisch</option>
+            <option value="balkan">Balkan</option>
+            <option value="blues">Blues</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="controls4">
+        <div>
+          <label>Attack (0–0.50)</label>
+          <input id="t${trackIndex}A" type="range" min="0" max="0.5" step="0.01" value="${tr.attack}">
+          <div class="kv"><span class="muted">Wert:</span> <span class="v" id="t${trackIndex}AV">${tr.attack.toFixed(2)}</span></div>
+        </div>
+        <div>
+          <label>Decay (0–0.50)</label>
+          <input id="t${trackIndex}D" type="range" min="0" max="0.5" step="0.01" value="${tr.decay}">
+          <div class="kv"><span class="muted">Wert:</span> <span class="v" id="t${trackIndex}DV">${tr.decay.toFixed(2)}</span></div>
+        </div>
+        <div>
+          <label>Sustain (0–0.50)</label>
+          <input id="t${trackIndex}S" type="range" min="0" max="0.5" step="0.01" value="${tr.sustain}">
+          <div class="kv"><span class="muted">Wert:</span> <span class="v" id="t${trackIndex}SV">${tr.sustain.toFixed(2)}</span></div>
+        </div>
+        <div>
+          <label>Release (0–0.50)</label>
+          <input id="t${trackIndex}R" type="range" min="0" max="0.5" step="0.01" value="${tr.release}">
+          <div class="kv"><span class="muted">Wert:</span> <span class="v" id="t${trackIndex}RV">${tr.release.toFixed(2)}</span></div>
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="controls">
+        <div>
+          <label>Oktave (-1 / 0 / +1)</label>
+          <select id="t${trackIndex}Oct">
+            <option value="-1">-1</option>
+            <option value="0" selected>0</option>
+            <option value="1">+1</option>
+          </select>
+        </div>
+        <div>
+          <label>Spur-Actions</label>
+          <div class="btnbar">
+            <button id="t${trackIndex}Rnd">Noten würfeln</button>
+            <button id="t${trackIndex}Mute">Mute (soft)</button>
+          </div>
+          <div class="tiny">Mute setzt Vol temporär auf 0 (Preset enthält Originalwert).</div>
+        </div>
+      </div>
+    `;
+    return rootEl;
+  }
+
+  function wireTrack(trackIndex){
+    const tr = state.tracks[trackIndex];
+
+    const wf = $(`t${trackIndex}WF`);
+    wf.value = tr.waveform;
+    wf.onchange = ()=> { tr.waveform = wf.value; };
+
+    const vol = $(`t${trackIndex}Vol`);
+    const volV = $(`t${trackIndex}VolV`);
+    vol.oninput = ()=> { tr.vol = parseFloat(vol.value); volV.textContent = tr.vol.toFixed(2); };
+
+    const tf = $(`t${trackIndex}TF`);
+    const tfV = $(`t${trackIndex}TFV`);
+    tf.oninput = ()=> { tr.tempoFactor = parseFloat(tf.value); tfV.textContent = tr.tempoFactor.toFixed(2); };
+
+    const sc = $(`t${trackIndex}Scale`);
+    sc.value = tr.scale;
+    sc.onchange = ()=> { tr.scale = sc.value; regenNotes(false); };
+
+    const A = $(`t${trackIndex}A`), AV = $(`t${trackIndex}AV`);
+    const D = $(`t${trackIndex}D`), DV = $(`t${trackIndex}DV`);
+    const S = $(`t${trackIndex}S`), SV = $(`t${trackIndex}SV`);
+    const R = $(`t${trackIndex}R`), RV = $(`t${trackIndex}RV`);
+    A.oninput=()=>{ tr.attack=parseFloat(A.value); AV.textContent=tr.attack.toFixed(2); };
+    D.oninput=()=>{ tr.decay=parseFloat(D.value); DV.textContent=tr.decay.toFixed(2); };
+    S.oninput=()=>{ tr.sustain=parseFloat(S.value); SV.textContent=tr.sustain.toFixed(2); };
+    R.oninput=()=>{ tr.release=parseFloat(R.value); RV.textContent=tr.release.toFixed(2); };
+
+    const Oct = $(`t${trackIndex}Oct`);
+    const OctV = $(`t${trackIndex}OctV`);
+    Oct.value = String(tr.octave||0);
+    OctV.textContent = String(tr.octave||0);
+    Oct.onchange = ()=> { tr.octave=parseInt(Oct.value,10); OctV.textContent=Oct.value; regenNotes(false); };
+
+    $(`t${trackIndex}Rnd`).onclick = ()=> regenNotes(true);
+
+    let muted = false;
+    let savedVol = tr.vol;
+    $(`t${trackIndex}Mute`).onclick = ()=>{
+      muted = !muted;
+      if(muted){
+        savedVol = tr.vol;
+        tr.vol = 0;
+        vol.value = 0; volV.textContent = "0.00";
+      }else{
+        tr.vol = savedVol;
+        vol.value = tr.vol; volV.textContent = tr.vol.toFixed(2);
+      }
+    };
+  }
+
+  function renderTracks(){
+    $("track1").appendChild(makeTrackUI(0));
+    $("track2").appendChild(makeTrackUI(1));
+    $("track3").appendChild(makeTrackUI(2));
+    wireTrack(0); wireTrack(1); wireTrack(2);
+  }
+
+  // ---------- Step Matrix ----------
+  function renderSeq(){
+    const seq = $("seq");
+    seq.innerHTML = "";
+
+    const names = ["Spur 1", "Spur 2", "Spur 3"];
+    for(let t=0;t<3;t++){
+      const row = document.createElement("div");
+      row.className = "seqRow";
+
+      const nm = document.createElement("div");
+      nm.className = "name";
+      nm.textContent = names[t];
+      row.appendChild(nm);
+
+      for(let i=0;i<13;i++){
+        const s = document.createElement("div");
+        s.className = "step" + (state.steps[t][i] ? " on" : "");
+        s.textContent = (i+1);
+        s.dataset.t = t;
+        s.dataset.i = i;
+        s.onclick = ()=>{
+          const tt = parseInt(s.dataset.t,10);
+          const ii = parseInt(s.dataset.i,10);
+          state.steps[tt][ii] = !state.steps[tt][ii];
+          renderSeq();
+          refreshDisplay();
+        };
+        row.appendChild(s);
+      }
+      seq.appendChild(row);
+    }
+  }
+
+  function setPlayhead(i){
+    const steps = Array.from(document.querySelectorAll(".step"));
+    steps.forEach(el=>el.classList.remove("play"));
+    if(i<0) return;
+    steps.forEach(el=>{
+      if(parseInt(el.dataset.i,10)===i) el.classList.add("play");
+    });
+  }
+
+  // ---------- Display / TXT ----------
+  function buildDisplayText(){
+    const lines = [];
+    lines.push(`Ton(ver)dichter – Display (${new Date().toLocaleString()})`);
+    lines.push(`Root: ${state.rootMidi} (${midiToName(state.rootMidi)}), Global Scale: ${state.global.scale}, BPM: ${state.global.bpm}, Meter: ${state.global.meter}`);
+    lines.push(`Häußler: ${state.global.haeussler.toFixed(2)} | Wobble: ${state.global.wobble ? "ON" : "OFF"} (${state.global.wobbleDepth.toFixed(2)}) | Amselhaftigkeit: ${state.global.amsel.toFixed(2)}`);
+    lines.push(`Steps: 13`);
+    lines.push("");
+
+    for(let t=0;t<3;t++){
+      const tr = state.tracks[t];
+      lines.push(`${tr.name} — Wave=${tr.waveform}, Vol=${tr.vol.toFixed(2)}, TF=${tr.tempoFactor.toFixed(2)}, Scale=${tr.scale}, Oct=${tr.octave}`);
+      for(let i=0;i<13;i++){
+        const midi = state.notes[t][i];
+        const on = state.steps[t][i] ? "ON " : "off";
+        lines.push(`  Step ${String(i+1).padStart(2,"0")}: ${on} | MIDI ${midi} | ${midiToName(midi)}`);
+      }
+      lines.push("");
+    }
+
+    lines.push("Step-Zuordnung (zusammengefasst):");
+    for(let i=0;i<13;i++){
+      const parts = [];
+      for(let t=0;t<3;t++){
+        if(state.steps[t][i]){
+          parts.push(`${t+1}:${midiToName(state.notes[t][i])}(${state.notes[t][i]})`);
+        }else{
+          parts.push(`${t+1}:—`);
+        }
+      }
+      lines.push(`  Step ${String(i+1).padStart(2,"0")}: ${parts.join(" | ")}`);
+    }
+
+    lines.push("");
+    lines.push("Phase 3 Hinweis:");
+    lines.push("  Amselhaftigkeit erzeugt Silben/Call&Response nur im Audio (Live + WAV). MIDI bleibt Basis.");
+    return lines.join("\n");
+  }
+
+  function refreshDisplay(){
+    $("display").value = buildDisplayText();
+  }
+
+  function downloadText(filename, text){
+    const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 200);
+  }
+
+  // ---------- Pattern/Preset ----------
+  function snapshot(includePreset=true){
+    const obj = {
+      version: "tonverdichter9_phase3_on_phase2",
+      rootMidi: state.rootMidi,
+      steps: state.steps,
+      notes: state.notes,
+      time: Date.now()
+    };
+    if(includePreset){
+      obj.global = state.global;
+      obj.tracks = state.tracks;
+      obj.lfo = state.lfo;
+    }
+    return obj;
+  }
+
+  function applySnapshot(obj){
+    if(!obj) return;
+    if(typeof obj.rootMidi === "number") state.rootMidi = obj.rootMidi;
+    if(obj.steps) state.steps = obj.steps;
+    if(obj.notes) state.notes = obj.notes;
+    if(obj.global) state.global = {...state.global, ...obj.global};
+    if(obj.tracks) state.tracks = obj.tracks;
+    if(obj.lfo) state.lfo = {...state.lfo, ...obj.lfo};
+
+    syncGlobalUI();
+    $("track1").innerHTML=""; $("track2").innerHTML=""; $("track3").innerHTML="";
+    renderTracks();
+    renderSeq();
+    updateAudioParams();
+    setDrone(state.global.drone);
+    refreshDisplay();
+  }
+
+  function savePresetToLocal(){
+    localStorage.setItem("tonverdichter_preset", JSON.stringify(snapshot(true)));
+  }
+  function loadPresetFromLocal(){
+    const s = localStorage.getItem("tonverdichter_preset");
+    if(!s) return alert("Kein Preset in localStorage gefunden.");
+    applySnapshot(JSON.parse(s));
+  }
+
+  // ---------- MIDI ----------
+  let midiAccess = null;
+  let midiIn = null;
+
+  async function enableMidi(){
+    try{
+      if(!navigator.requestMIDIAccess) {
+        alert("WebMIDI ist in diesem Browser nicht verfügbar.");
+        return;
+      }
+      midiAccess = await navigator.requestMIDIAccess();
+      const inputs = Array.from(midiAccess.inputs.values());
+      if(inputs.length===0){
+        alert("Kein MIDI Input gefunden. Keystep verbunden?");
+      }else{
+        midiIn = inputs[0];
+        midiIn.onmidimessage = onMidi;
+        $("pillMidi").textContent = `MIDI: on (${midiIn.name})`;
+        $("pillMidi").classList.add("midion");
+      }
+    }catch(e){
+      alert("MIDI Enable fehlgeschlagen: " + e.message);
+    }
+  }
+
+  function onMidi(ev){
+    const [st, d1, d2] = ev.data;
+    const cmd = st & 0xF0;
+
+    if(cmd===0x90 && d2>0){
+      state.rootMidi = d1;
+      if(droneOsc) droneOsc.frequency.setTargetAtTime(midiToFreq(state.rootMidi-12), AC?.currentTime||0, 0.05);
+      regenNotes(false);
+      return;
+    }
+    if(cmd===0xB0){
+      const cc = d1;
+      const val = d2/127;
+      if(cc===1){
+        state.global.haeussler = val;
+        $("gHae").value = val.toFixed(2);
+        $("gHaeV").textContent = val.toFixed(2);
+      }
+      if(cc===11){
+        if(master){
+          master.gain.setTargetAtTime(lerp(0.15, 1.0, val), AC.currentTime, 0.02);
+        }
+      }
+      if(cc===64){
+        if(d2>0){
+          state.global.loop = !state.global.loop;
+          $("btnLoop").textContent = `Loop: ${state.global.loop ? "ON" : "OFF"}`;
+          $("btnLoop").classList.toggle("primary", state.global.loop);
+        }
+      }
+    }
+  }
+
+  // ---------- WAV export (Offline render, includes Phase 3 audio behavior) ----------
+  async function exportWav(loops=2){
+    ensureAudio();
+
+    const stepDur = stepDurationSec();
+    const totalDur = loops * 13 * stepDur + 1.2;
+
+    const sampleRate = 44100;
+    const off = new OfflineAudioContext(2, Math.ceil(totalDur*sampleRate), sampleRate);
+
+    const offMaster = off.createGain(); offMaster.gain.value = 0.9;
+    const offLP = off.createBiquadFilter(); offLP.type="lowpass"; offLP.frequency.value = state.global.lowpass; offLP.Q.value=0.7;
+    const offDry = off.createGain(); offDry.gain.value = 1.0;
+
+    const offDelay = off.createDelay(1.0); offDelay.delayTime.value = state.global.delayTime;
+    const offDelayFb = off.createGain(); offDelayFb.gain.value = state.global.delayFb;
+    const offDelayWet = off.createGain(); offDelayWet.gain.value = 0.5;
+    offDelay.connect(offDelayFb); offDelayFb.connect(offDelay);
+
+    const offConv = off.createConvolver(); offConv.buffer = makeImpulseResponse(off, 2.5, 2.0);
+    const offRevSend = off.createGain(); offRevSend.gain.value = state.global.reverb;
+
+    offDry.connect(offLP);
+    offDelay.connect(offDelayWet); offDelayWet.connect(offLP);
+    offRevSend.connect(offConv); offConv.connect(offLP);
+
+    offLP.connect(offMaster);
+    offMaster.connect(off.destination);
+
+    // Drone
+    if(state.global.drone){
+      const o = off.createOscillator();
+      const g = off.createGain();
+      o.type="sine";
+      o.frequency.value = midiToFreq(state.rootMidi-12);
+      g.gain.value = 0.08;
+      o.connect(g);
+      g.connect(offDry); g.connect(offRevSend); g.connect(offDelay);
+      o.start(0);
+      o.stop(totalDur);
+    }
+
+    function triggerVoiceOff(trackIndex, midi, time, velocity=0.9, isAccent=false, detuneExtraCents=0){
+      const T = state.tracks[trackIndex];
+      const osc = off.createOscillator();
+      const g = off.createGain();
+
+      osc.type = T.waveform;
+      const detuneCents = (state.global.totentanz ? (isAccent? 9:3):0) + detuneExtraCents;
+      osc.detune.setValueAtTime(detuneCents, time);
+      osc.frequency.setValueAtTime(midiToFreq(midi), time);
+
+      const a=T.attack,d=T.decay,s=T.sustain,r=T.release;
+      let peak = T.vol * velocity * (state.global.totentanz ? (isAccent?1.05:0.95):1.0);
+
+      if(state.global.wobble){
+        const wob = state.global.wobbleDepth * state.global.haeussler;
+        const factor = 1.0 + (Math.random()*2 - 1) * 0.18 * wob;
+        peak *= factor;
+      }
+
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), time + Math.max(0.001,a));
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak*clamp(s,0.02,1)), time + Math.max(0.001,a) + Math.max(0.001,d));
+      g.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.001,a)+Math.max(0.001,d)+Math.max(0.02,r));
+
+      osc.connect(g);
+      g.connect(offDry); g.connect(offRevSend); g.connect(offDelay);
+
+      osc.start(time);
+      osc.stop(time + a + d + r + 0.06);
+    }
+
+    function microDetuneCentsOff(amsel){
+      const max = lerp(6, 35, amsel);
+      return rand(-max, max);
+    }
+
+    function syllableCountOff(amsel){
+      const x = Math.random();
+      if(amsel < 0.12) return 1;
+      if(amsel < 0.25) return (x < 0.70 ? 1 : 2);
+      if(amsel < 0.50) return (x < 0.35 ? 1 : x < 0.85 ? 2 : 3);
+      if(amsel < 0.75) return (x < 0.15 ? 1 : x < 0.55 ? 2 : x < 0.88 ? 3 : 4);
+      return (x < 0.05 ? 1 : x < 0.30 ? 3 : x < 0.70 ? 4 : 5);
+    }
+
+    function scheduleSyllableOff(trackIndex, baseMidi, baseTime, stepDur, velocity, isAccent){
+      const amsel = state.global.amsel;
+      const n = syllableCountOff(amsel);
+
+      const span = stepDur * lerp(0.35, 0.85, amsel);
+      const gapMin = stepDur * lerp(0.04, 0.02, amsel);
+      const gapMax = stepDur * lerp(0.10, 0.06, amsel);
+
+      let t = baseTime;
+      let current = baseMidi;
+
+      for(let k=0;k<n;k++){
+        const move = (Math.random() < (0.35 + 0.35*amsel)) ? choice([-2,-1,1,2]) : 0;
+        current = (k===0) ? baseMidi : clamp(current + move, 24, 108);
+        const det = (amsel > 0.18) ? microDetuneCentsOff(amsel) : 0;
+
+        const contour = (n===1) ? 1.0 : (k===0 ? 0.95 : k===n-1 ? 0.75 : 0.85);
+        const vel = velocity * contour * lerp(0.95, 1.05, Math.random());
+
+        triggerVoiceOff(trackIndex, current, t, vel, isAccent, det);
+
+        t += rand(gapMin, gapMax);
+        if(t > baseTime + span) break;
+      }
+    }
+
+    function scheduleCallResponseOff(stepIndex, time, stepDur){
+      const amsel = state.global.amsel;
+      if(amsel <= 0.28) return;
+
+      const p12 = 0.10 + 0.55*amsel;
+      if(state.steps[0][stepIndex] && Math.random() < p12){
+        const offset = randi(1,3);
+        const respStep = (stepIndex + offset) % 13;
+        let midi = state.notes[1][respStep];
+        if(Math.random() < 0.45) midi = clamp(midi + choice([-2,-1,1,2]), 24, 108);
+        const respTime = time + offset * stepDur * rand(0.75, 1.05);
+        const vel = 0.70 * lerp(0.7, 1.0, amsel);
+        scheduleSyllableOff(1, midi, respTime, stepDur, vel, false);
+      }
+
+      const p3 = 0.04 + 0.28*amsel;
+      if(Math.random() < p3){
+        const offset = randi(0,2);
+        const respStep = (stepIndex + offset) % 13;
+        let midi = state.notes[2][respStep];
+        if(Math.random() < 0.55) midi = clamp(midi + choice([-5,-2,-1,1,2]), 24, 108);
+        const respTime = time + offset * stepDur * rand(0.35, 0.85);
+        const vel = 0.40 * lerp(0.6, 1.0, amsel);
+        scheduleSyllableOff(2, midi, respTime, stepDur, vel, false);
+      }
+    }
+
+    // render steps
+    let t = 0.05;
+    let idx = 0;
+    const group = (state.global.meter==="3/4")?3:(state.global.meter==="8/4")?8:4;
+
+    for(let k=0;k<loops*13;k++){
+      const isAccent = (idx % group)===0;
+
+      if(state.global.totentanz && idx % 13 === 0){
+        const base = midiToFreq(state.rootMidi + 12);
+        [1,1.5,2.01,2.98].forEach((mul,i)=>{
+          const o = off.createOscillator();
+          const g = off.createGain();
+          o.type="sine"; o.frequency.setValueAtTime(base*mul, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.10/(i+1), t+0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t+0.9);
+          o.connect(g); g.connect(offRevSend);
+          o.start(t); o.stop(t+1.0);
+        });
+      }
+
+      if(state.global.amsel > 0.01){
+        scheduleCallResponseOff(idx, t, stepDur);
+      }
+
+      for(let tr=0;tr<3;tr++){
+        if(!state.steps[tr][idx]) continue;
+
+        const midi = state.notes[tr][idx];
+        const vel = (tr===2) ? 0.78 : 0.85;
+
+        if(state.global.amsel > 0.01){
+          scheduleSyllableOff(tr, midi, t, stepDur, vel, isAccent);
+        }else{
+          triggerVoiceOff(tr, midi, t, vel, isAccent, 0);
+        }
+      }
+
+      t += stepDur;
+      idx = (idx+1)%13;
+    }
+
+    const buf = await off.startRendering();
+    const wav = audioBufferToWav(buf);
+    const blob = new Blob([wav], {type:"audio/wav"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tonverdichter_${nowISO()}_${loops}loops.wav`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url); a.remove();}, 250);
+  }
+
+  function audioBufferToWav(buffer){
+    const numCh = buffer.numberOfChannels;
+    const sampleRate = buffer.sampleRate;
+    const length = buffer.length * numCh * 2;
+    const out = new ArrayBuffer(44 + length);
+    const view = new DataView(out);
+
+    function writeStr(off, s){
+      for(let i=0;i<s.length;i++) view.setUint8(off+i, s.charCodeAt(i));
+    }
+
+    let offset = 0;
+    writeStr(offset, "RIFF"); offset += 4;
+    view.setUint32(offset, 36 + length, true); offset += 4;
+    writeStr(offset, "WAVE"); offset += 4;
+    writeStr(offset, "fmt "); offset += 4;
+    view.setUint32(offset, 16, true); offset += 4;
+    view.setUint16(offset, 1, true); offset += 2;
+    view.setUint16(offset, numCh, true); offset += 2;
+    view.setUint32(offset, sampleRate, true); offset += 4;
+    view.setUint32(offset, sampleRate * numCh * 2, true); offset += 4;
+    view.setUint16(offset, numCh * 2, true); offset += 2;
+    view.setUint16(offset, 16, true); offset += 2;
+    writeStr(offset, "data"); offset += 4;
+    view.setUint32(offset, length, true); offset += 4;
+
+    const chData = [];
+    for(let c=0;c<numCh;c++) chData.push(buffer.getChannelData(c));
+    let idx = 0;
+    for(let i=0;i<buffer.length;i++){
+      for(let c=0;c<numCh;c++){
+        let s = chData[c][i];
+        s = Math.max(-1, Math.min(1, s));
+        view.setInt16(offset + idx, s<0 ? s*0x8000 : s*0x7FFF, true);
+        idx += 2;
+      }
+    }
+    return out;
+  }
+
+  // ---------- MIDI export (SMF Type 1) ----------
+  function exportMidi(){
+    const ppq = 480;
+    const bpm = state.global.bpm;
+    const mpqn = Math.round(60000000 / bpm);
+
+    const stepDurBeats = 0.5;
+    const stepTicks = Math.round(ppq * stepDurBeats);
+
+    const vlq = (n)=>{
+      let bytes = [];
+      let buffer = n & 0x7F;
+      while((n >>= 7)){
+        buffer <<= 8;
+        buffer |= ((n & 0x7F) | 0x80);
+      }
+      while(true){
+        bytes.push(buffer & 0xFF);
+        if(buffer & 0x80) buffer >>= 8;
+        else break;
+      }
+      return bytes;
+    };
+
+    const chunk = (type, data)=>{
+      const out = [];
+      for(const ch of type) out.push(ch.charCodeAt(0));
+      const len = data.length;
+      out.push((len>>>24)&255,(len>>>16)&255,(len>>>8)&255,len&255);
+      return new Uint8Array([...out, ...data]);
+    };
+
+    const trk0 = [];
+    trk0.push(...vlq(0), 0xFF, 0x51, 0x03, (mpqn>>>16)&255, (mpqn>>>8)&255, mpqn&255);
+    const meter = state.global.meter;
+    let nn=4, dd=2;
+    if(meter==="3/4"){ nn=3; dd=2; }
+    if(meter==="8/4"){ nn=8; dd=2; }
+    trk0.push(...vlq(0), 0xFF, 0x58, 0x04, nn, dd, 24, 8);
+    trk0.push(...vlq(0), 0xFF, 0x2F, 0x00);
+
+    const makeTrack = (chan, trackIndex)=>{
+      const data = [];
+      let tick = 0;
+      for(let i=0;i<13;i++){
+        if(state.steps[trackIndex][i]){
+          const midi = state.notes[trackIndex][i];
+          data.push(...vlq(tick), 0x90 | (chan & 0x0F), midi & 0x7F, 90);
+          data.push(...vlq(Math.round(stepTicks*0.9)), 0x80 | (chan & 0x0F), midi & 0x7F, 0);
+          tick = 0;
+        }else{
+          tick += stepTicks;
+        }
+      }
+      data.push(...vlq(0), 0xFF, 0x2F, 0x00);
+      return data;
+    };
+
+    const header = new Uint8Array([
+      0x4D,0x54,0x68,0x64, 0x00,0x00,0x00,0x06,
+      0x00,0x01, 0x00,0x04,
+      (ppq>>>8)&255, ppq&255
+    ]);
+
+    const out = [
+      header,
+      chunk("MTrk", trk0),
+      chunk("MTrk", makeTrack(0,0)),
+      chunk("MTrk", makeTrack(1,1)),
+      chunk("MTrk", makeTrack(2,2))
+    ];
+
+    const blob = new Blob(out, {type:"audio/midi"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tonverdichter_${nowISO()}.mid`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{URL.revokeObjectURL(url); a.remove();}, 250);
+  }
+
+  // ---------- Global UI wiring ----------
+  function syncGlobalUI(){
+    $("gScale").value = state.global.scale;
+    $("gBpm").value = state.global.bpm;
+    $("gBpmV").textContent = state.global.bpm;
+
+    $("gMeter").value = state.global.meter;
+
+    $("gLP").value = state.global.lowpass;
+    $("gLPV").textContent = state.global.lowpass;
+
+    $("gRev").value = state.global.reverb;
+    $("gRevV").textContent = state.global.reverb.toFixed(2);
+
+    $("gDT").value = state.global.delayTime;
+    $("gDTV").textContent = state.global.delayTime.toFixed(2);
+
+    $("gDF").value = state.global.delayFb;
+    $("gDFV").textContent = state.global.delayFb.toFixed(2);
+
+    $("gHae").value = state.global.haeussler;
+    $("gHaeV").textContent = state.global.haeussler.toFixed(2);
+
+    $("btnMetro").textContent = `Metronom: ${state.global.metronome ? "ON" : "OFF"}`;
+    $("btnMetro").classList.toggle("primary", state.global.metronome);
+
+    $("btnLoop").textContent = `Loop: ${state.global.loop ? "ON" : "OFF"}`;
+    $("btnLoop").classList.toggle("primary", state.global.loop);
+
+    $("btnTotentanz").textContent = `Totentanz: ${state.global.totentanz ? "ON" : "OFF"}`;
+    $("btnTotentanz").classList.toggle("warn", state.global.totentanz);
+
+    $("btnDrone").textContent = `Drone: ${state.global.drone ? "ON" : "OFF"}`;
+    $("btnDrone").classList.toggle("warn", state.global.drone);
+
+    $("btnWobble").textContent = `Wobble: ${state.global.wobble ? "ON" : "OFF"}`;
+    $("btnWobble").classList.toggle("warn", state.global.wobble);
+    $("gWob").value = state.global.wobbleDepth;
+    $("gWobV").textContent = state.global.wobbleDepth.toFixed(2);
+
+    // Phase 3 slider sync
+    $("gAmsel").value = state.global.amsel;
+    $("gAmselV").textContent = state.global.amsel.toFixed(2);
+
+    $("lfoAR").value = state.lfo.A.rate; $("lfoAD").value = state.lfo.A.depth;
+    $("lfoBR").value = state.lfo.B.rate; $("lfoBD").value = state.lfo.B.depth;
+    $("lfoCR").value = state.lfo.C.rate; $("lfoCD").value = state.lfo.C.depth;
+  }
+
+  function wireGlobal(){
+    $("gScale").onchange = ()=> { state.global.scale = $("gScale").value; regenNotes(false); };
+    $("gBpm").oninput = ()=> { state.global.bpm = parseInt($("gBpm").value,10); $("gBpmV").textContent = state.global.bpm; };
+    $("gMeter").onchange = ()=> { state.global.meter = $("gMeter").value; refreshDisplay(); };
+
+    $("btnMetro").onclick = ()=>{
+      state.global.metronome = !state.global.metronome;
+      syncGlobalUI();
+    };
+
+    $("gLP").oninput = ()=> { state.global.lowpass = parseInt($("gLP").value,10); $("gLPV").textContent = state.global.lowpass; updateAudioParams(); };
+    $("gRev").oninput = ()=> { state.global.reverb = parseFloat($("gRev").value); $("gRevV").textContent = state.global.reverb.toFixed(2); updateAudioParams(); };
+    $("gDT").oninput  = ()=> { state.global.delayTime = parseFloat($("gDT").value); $("gDTV").textContent = state.global.delayTime.toFixed(2); updateAudioParams(); };
+    $("gDF").oninput  = ()=> { state.global.delayFb = parseFloat($("gDF").value); $("gDFV").textContent = state.global.delayFb.toFixed(2); updateAudioParams(); };
+
+    $("gHae").oninput = ()=> { state.global.haeussler = parseFloat($("gHae").value); $("gHaeV").textContent = state.global.haeussler.toFixed(2); };
+
+    $("btnWobble").onclick = ()=>{
+      state.global.wobble = !state.global.wobble;
+      syncGlobalUI();
+      refreshDisplay();
+    };
+    $("gWob").oninput = ()=>{
+      state.global.wobbleDepth = parseFloat($("gWob").value);
+      $("gWobV").textContent = state.global.wobbleDepth.toFixed(2);
+      refreshDisplay();
+    };
+
+    // Phase 3: only addition
+    $("gAmsel").oninput = ()=>{
+      state.global.amsel = parseFloat($("gAmsel").value);
+      $("gAmselV").textContent = state.global.amsel.toFixed(2);
+      refreshDisplay();
+    };
+
+    $("btnTotentanz").onclick = ()=>{
+      state.global.totentanz = !state.global.totentanz;
+      syncGlobalUI();
+      regenNotes(false);
+    };
+
+    $("btnDrone").onclick = ()=>{
+      state.global.drone = !state.global.drone;
+      syncGlobalUI();
+      setDrone(state.global.drone);
+    };
+
+    $("btnLoop").onclick = ()=>{
+      state.global.loop = !state.global.loop;
+      syncGlobalUI();
+    };
+
+    $("btnOneShot").onclick = ()=>{
+      state.global.oneShot = true;
+      state.global.loop = false;
+      syncGlobalUI();
+      start();
+      setTimeout(()=> state.global.oneShot=false, 100);
+    };
+
+    $("btnStart").onclick = ()=> start();
+    $("btnStop").onclick = ()=> stop();
+    $("btnSpaceHint").onclick = ()=> toggle();
+
+    $("btnRandom").onclick = ()=> haeusslerImpulse();
+    $("btnClear").onclick = ()=>{
+      for(let t=0;t<3;t++) state.steps[t].fill(false);
+      renderSeq(); refreshDisplay();
+    };
+
+    $("btnShiftL").onclick = ()=>{ shift(-1); };
+    $("btnShiftR").onclick = ()=>{ shift(+1); };
+
+    $("btnGenNotes").onclick = ()=> regenNotes(true);
+
+    $("btnRefreshDisplay").onclick = ()=> refreshDisplay();
+    $("btnCopyDisplay").onclick = async ()=>{
+      try{ await navigator.clipboard.writeText($("display").value); }catch(e){}
+    };
+
+    $("btnExportTxt").onclick = ()=> downloadText(`tonverdichter_${nowISO()}.txt`, buildDisplayText());
+
+    $("btnExportWav").onclick = async ()=>{
+      const loops = parseInt($("wavLen").value,10);
+      await exportWav(loops);
+    };
+
+    $("btnExportMidi").onclick = ()=> exportMidi();
+
+    $("btnSavePattern").onclick = ()=> {
+      downloadText(`tonverdichter_pattern_${nowISO()}.json`, JSON.stringify(snapshot(false), null, 2));
+    };
+    $("btnLoadPattern").onclick = ()=>{
+      $("fileIn").onchange = async (ev)=>{
+        const f = ev.target.files[0];
+        if(!f) return;
+        const txt = await f.text();
+        applySnapshot(JSON.parse(txt));
+        $("fileIn").value = "";
+      };
+      $("fileIn").click();
+    };
+
+    $("btnCopyPattern").onclick = async ()=>{
+      try{ await navigator.clipboard.writeText(JSON.stringify(snapshot(false))); }catch(e){}
+    };
+    $("btnPastePattern").onclick = async ()=>{
+      try{
+        const txt = await navigator.clipboard.readText();
+        applySnapshot(JSON.parse(txt));
+      }catch(e){
+        alert("Clipboard lesen fehlgeschlagen.");
+      }
+    };
+
+    $("btnSavePreset").onclick = ()=>{
+      savePresetToLocal();
+      alert("Preset gespeichert (localStorage).");
+    };
+    $("btnLoadPreset").onclick = ()=> loadPresetFromLocal();
+
+    $("btnMidi").onclick = ()=> enableMidi();
+
+    $("lfoAR").oninput = ()=> state.lfo.A.rate = parseFloat($("lfoAR").value);
+    $("lfoAD").oninput = ()=> state.lfo.A.depth = parseFloat($("lfoAD").value);
+    $("lfoBR").oninput = ()=> state.lfo.B.rate = parseFloat($("lfoBR").value);
+    $("lfoBD").oninput = ()=> state.lfo.B.depth = parseFloat($("lfoBD").value);
+    $("lfoCR").oninput = ()=> state.lfo.C.rate = parseFloat($("lfoCR").value);
+    $("lfoCD").oninput = ()=> state.lfo.C.depth = parseFloat($("lfoCD").value);
+  }
+
+  function shift(dir){
+    for(let t=0;t<3;t++){
+      const arr = state.steps[t];
+      if(dir<0){
+        arr.push(arr.shift());
+      }else{
+        arr.unshift(arr.pop());
+      }
+    }
+    renderSeq();
+    refreshDisplay();
+  }
+
+  window.addEventListener("keydown", (e)=>{
+    if(e.code==="Space"){
+      e.preventDefault();
+      toggle();
+    }
+  });
+
+  // ---------- Init ----------
+  seed();
+  syncGlobalUI();
+  renderTracks();
+  renderSeq();
+  refreshDisplay();
+  wireGlobal();
+
+})();
+</script>
+</body>
+</html>

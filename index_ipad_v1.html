@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Poetische Instrumente – v1.0 iPad Edition</title>
+<link rel="manifest" href="poetische-instrumente-v1.webmanifest">
+<meta name="theme-color" content="#0f1220" />
+<style>
+:root{
+  --bg1:#0f1220;
+  --bg2:#1b2038;
+  --accent:#7aa2ff;
+  --soft:#9aa4c7;
+  --card:#1e2442;
+  --radius:22px;
+}
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  color:white;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:30px 20px 60px 20px;
+}
+h1{ font-weight:520; letter-spacing:0.04em; text-align:center; margin:0 0 6px 0; }
+.subtitle{ color:var(--soft); font-size:0.95rem; margin:0 0 34px 0; text-align:center; }
+.grid{
+  width:100%;
+  max-width:900px;
+  display:grid;
+  gap:24px;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+}
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  padding:28px 22px;
+  text-decoration:none;
+  color:white;
+  box-shadow:0 8px 30px rgba(0,0,0,0.35);
+  transition:transform 0.15s ease, box-shadow 0.15s ease;
+}
+.card:active{ transform:scale(0.97); box-shadow:0 4px 14px rgba(0,0,0,0.4); }
+.card h2{ margin:0 0 10px 0; font-weight:520; }
+.card p{ margin:0; font-size:0.9rem; color:var(--soft); }
+.footer{
+  margin-top:44px;
+  font-size:0.82rem;
+  color:var(--soft);
+  text-align:center;
+  max-width:900px;
+  line-height:1.35;
+}
+.pill{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 12px; border-radius:999px;
+  border:1px solid rgba(255,255,255,0.15);
+  background:rgba(10,12,18,0.35);
+  margin-top:14px;
+}
+.dot{ width:10px; height:10px; border-radius:50%; background:rgba(122,162,255,0.9); }
+</style>
+</head>
+<body>
+<h1>Poetische Instrumente</h1>
+<div class="subtitle">v1.0 iPad Edition – subtil, performativ, amselhaft 🖤</div>
+
+<div class="grid">
+  <a class="card" href="amsel_motivisch_v2_ipad_v1.html">
+    <h2>🖤 Amsel-Simulator</h2>
+    <p>Motivische Improvisation mit Reverb/Delay — lebendige Struktur statt Sample.</p>
+  </a>
+
+  <a class="card" href="akkord-generator-2_ipad_v1.html">
+    <h2>🎼 Akkord-Generator</h2>
+    <p>Tap = nächster Ton · Langer Druck = vorheriger Ton (iPad) · Shift+Klick (Desktop).</p>
+  </a>
+
+  <a class="card" href="tonverdichter9_phase3_ipad_v1.html">
+    <h2>✨ Tonverdichter</h2>
+    <p>Drei Spuren = drei Amseln. iPad-Layout: Global oben, darunter Pattern/Export/Matrix.</p>
+  </a>
+</div>
+
+<div class="footer">
+  <div class="pill"><span class="dot"></span><span><strong>Tipp:</strong> In <strong>Safari</strong> öffnen → <em>Teilen</em> → <em>Zum Home‑Bildschirm</em> (fühlt sich dann wie eine App an).</span></div>
+  <div style="margin-top:10px;opacity:.85">Alle Dateien müssen im selben Ordner liegen (oder vom selben Webserver ausgeliefert werden).</div>
+</div>
+
+<script>
+// Service Worker (für Offline/Cache) – funktioniert zuverlässig unter HTTPS, auf lokalen Netzen oft ebenfalls.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw_poetische_v1.js").catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
